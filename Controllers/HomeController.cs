@@ -91,4 +91,18 @@ public class HomeController(AppDbContext db) : Controller
 
     [AllowAnonymous]
     public IActionResult Error() => View();
+
+    /// <summary>Trang lỗi thân thiện cho 404, 403, 400, 500...</summary>
+    [AllowAnonymous]
+    public IActionResult StatusCode(int code)
+    {
+        ViewData["Code"] = code;
+        ViewData["Title"] = code switch
+        {
+            403 => "Không có quyền",
+            404 => "Không tìm thấy trang",
+            _ => "Có lỗi xảy ra",
+        };
+        return View();
+    }
 }

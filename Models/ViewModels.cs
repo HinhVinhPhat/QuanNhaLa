@@ -202,6 +202,9 @@ public class FeedbackListVm
     public string Filter { get; set; } = "open";
     public string? Q { get; set; }
     public List<Feedback> Items { get; set; } = new();
+    public int Page { get; set; } = 1;
+    public int TotalPages { get; set; } = 1;
+    public int Total { get; set; }
 }
 
 public class FeedbackDetailVm

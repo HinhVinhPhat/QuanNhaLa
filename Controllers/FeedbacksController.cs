@@ -19,8 +19,9 @@ public class FeedbacksController(AppDbContext db) : Controller
         [FeedbackStatus.Closed] = [],
     };
 
-    public async Task<IActionResult> Index(string filter = "open", string? q = null)
+    public async Task<IActionResult> Index(string filter = "open", string? q = null, int page = 1)
     {
+        const int pageSize = 15;
         var now = DateTime.Now;
         var me = User.GetEmployeeId();
         IQueryable<Feedback> query = db.Feedbacks.Include(f => f.Customer).Include(f => f.AssignedTo).Include(f => f.Dish).Include(f => f.Category);
@@ -43,8 +44,17 @@ public class FeedbacksController(AppDbContext db) : Controller
             query = query.Where(f => f.Content.Contains(q) || (f.Customer != null && f.Customer.FullName.Contains(q)));
         }
 
-        var items = await query.OrderByDescending(f => f.CreatedAt).Take(200).ToListAsync();
-        return View(new FeedbackListVm { Filter = filter, Q = q, Items = items });
+        var total = await query.CountAsync();
+        var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
+        page = Math.Clamp(page, 1, totalPages);
+
+        var items = await query.OrderByDescending(f => f.CreatedAt)
+            .Skip((page - 1) * pageSize).Take(pageSize)
+            .ToListAsync();
+        return View(new FeedbackListVm
+        {
+            Filter = filter, Q = q, Items = items, Page = page, TotalPages = totalPages, Total = total,
+        });
     }
 
     public async Task<IActionResult> Details(int id)

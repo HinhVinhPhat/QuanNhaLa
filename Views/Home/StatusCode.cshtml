@@ -1,0 +1,20 @@
+@{
+    var code = ViewData["Code"] as int? ?? 500;
+    var (icon, title, hint) = code switch
+    {
+        403 => ("bi-shield-lock", "Bạn không có quyền truy cập trang này", "Tài khoản của bạn không được phép dùng chức năng này. Liên hệ quản lý nếu cần."),
+        404 => ("bi-signpost-2", "Không tìm thấy trang bạn cần", "Đường dẫn có thể đã bị đổi, hoặc dữ liệu này không còn tồn tại."),
+        400 => ("bi-exclamation-circle", "Yêu cầu không hợp lệ", "Dữ liệu gửi lên không đúng. Hãy quay lại và thử lại."),
+        _ => ("bi-bug", "Có lỗi xảy ra", "Vui lòng thử lại. Nếu lỗi lặp lại, hãy báo quản lý kèm mã lỗi bên dưới."),
+    };
+}
+<div class="text-center py-5">
+    <i class="bi @icon text-danger" style="font-size:3rem"></i>
+    <h1 class="h4 mt-3">@title</h1>
+    <p class="text-muted mb-1">@hint</p>
+    <p class="text-muted small">Mã lỗi: @code</p>
+    <div class="mt-3 d-flex gap-2 justify-content-center">
+        <a class="btn btn-primary" asp-controller="Home" asp-action="Index">Về trang tổng quan</a>
+        <a class="btn btn-outline-secondary" asp-controller="Customers" asp-action="Index">Danh sách khách hàng</a>
+    </div>
+</div>

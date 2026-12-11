@@ -64,6 +64,9 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+// 404, 403, 500... đều hiện trang lỗi thân thiện thay vì trang trắng.
+app.UseStatusCodePagesWithReExecute("/Home/StatusCode", "?code={0}");
+
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRouting();
