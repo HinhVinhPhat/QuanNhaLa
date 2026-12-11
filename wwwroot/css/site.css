@@ -1,0 +1,21 @@
+:root {
+    --brand: #2f6b3f;
+    --brand-dark: #234f2f;
+    --cream: #f7f5ef;
+}
+body { background: var(--cream); font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+.app-nav { background: var(--brand); }
+.app-nav .nav-link.active { font-weight: 600; background: rgba(255,255,255,.15); border-radius: .4rem; }
+.btn-primary { --bs-btn-bg: var(--brand); --bs-btn-border-color: var(--brand);
+    --bs-btn-hover-bg: var(--brand-dark); --bs-btn-hover-border-color: var(--brand-dark);
+    --bs-btn-active-bg: var(--brand-dark); --bs-btn-active-border-color: var(--brand-dark); }
+.btn-outline-primary { --bs-btn-color: var(--brand); --bs-btn-border-color: var(--brand);
+    --bs-btn-hover-bg: var(--brand); --bs-btn-hover-border-color: var(--brand); }
+a { color: var(--brand); }
+.card { border: 0; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+.stat-value { font-size: 1.6rem; font-weight: 600; }
+.bar-track { background: #e9ecef; border-radius: .3rem; height: 1.1rem; }
+.bar-fill { background: var(--brand); border-radius: .3rem; height: 100%; min-width: 2px; }
+.login-wrap { max-width: 400px; margin: 8vh auto 0; }
+.table > :not(caption) > * > * { vertical-align: middle; }
+.text-prewrap { white-space: pre-wrap; }

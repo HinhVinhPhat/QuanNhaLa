@@ -1,0 +1,58 @@
+@model FeedbackListVm
+@{
+    ViewData["Title"] = "Phản hồi và khiếu nại";
+    string Tab(string f) => Model.Filter == f ? "active" : "";
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <h1 class="h4 mb-0">Phản hồi và khiếu nại</h1>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-primary" asp-action="Stats"><i class="bi bi-bar-chart"></i> Thống kê</a>
+        <a class="btn btn-primary" asp-action="Create"><i class="bi bi-plus-lg"></i> Ghi nhận phản hồi</a>
+    </div>
+</div>
+
+<ul class="nav nav-tabs mb-3">
+    <li class="nav-item"><a class="nav-link @Tab("open")" asp-action="Index" asp-route-filter="open">Đang mở</a></li>
+    <li class="nav-item"><a class="nav-link @Tab("overdue")" asp-action="Index" asp-route-filter="overdue">Quá hạn</a></li>
+    <li class="nav-item"><a class="nav-link @Tab("mine")" asp-action="Index" asp-route-filter="mine">Của tôi</a></li>
+    <li class="nav-item"><a class="nav-link @Tab("done")" asp-action="Index" asp-route-filter="done">Đã giải quyết</a></li>
+    <li class="nav-item"><a class="nav-link @Tab("all")" asp-action="Index" asp-route-filter="all">Tất cả</a></li>
+</ul>
+
+<form method="get" class="row g-2 mb-3">
+    <input type="hidden" name="filter" value="@Model.Filter" />
+    <div class="col-md-6"><input name="q" value="@Model.Q" class="form-control" placeholder="Tìm theo nội dung hoặc tên khách" /></div>
+    <div class="col-md-3"><button class="btn btn-outline-primary" type="submit"><i class="bi bi-search"></i> Tìm</button></div>
+</form>
+
+@if (Model.Items.Count == 0)
+{
+    <div class="card"><div class="card-body text-center text-muted py-5">Không có phản hồi nào.</div></div>
+}
+else
+{
+    <div class="card"><div class="table-responsive"><table class="table table-hover mb-0">
+        <thead class="table-light"><tr>
+            <th>Loại</th><th>Khách hàng</th><th>Món / Vấn đề</th><th>Nội dung</th><th>Trạng thái</th><th>Phụ trách</th><th>Hạn xử lý</th>
+        </tr></thead>
+        <tbody>
+        @foreach (var f in Model.Items)
+        {
+            <tr>
+                <td><span class="badge @Labels.Badge(f.Type)">@Labels.FeedbackTypeName(f.Type)</span></td>
+                <td>@(f.Customer?.FullName ?? "Ẩn danh")</td>
+                <td>
+                    @if (f.Dish is not null) { <div class="fw-semibold">@f.Dish.Name</div> }
+                    <div class="small text-muted">@(f.Category?.Name ?? "Chưa phân loại")</div>
+                </td>
+                <td style="max-width:360px"><a asp-action="Details" asp-route-id="@f.Id" class="text-decoration-none text-body">@(f.Content.Length > 90 ? f.Content[..90] + "…" : f.Content)</a></td>
+                <td><span class="badge @Labels.Badge(f.Status)">@Labels.StatusName(f.Status)</span></td>
+                <td>@(f.AssignedTo?.FullName ?? "—")</td>
+                <td class="@(f.IsOverdue ? "text-danger fw-semibold" : "")">
+                    @Fmt.DateTimeText(f.DueDate)@(f.IsOverdue ? " (quá hạn)" : "")
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table></div></div>
+}

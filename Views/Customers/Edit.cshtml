@@ -1,0 +1,12 @@
+@model CustomerForm
+@{ ViewData["Title"] = "Sửa khách hàng"; }
+<h1 class="h4 mb-3">Sửa thông tin khách hàng</h1>
+<div class="card"><div class="card-body">
+    <form asp-action="Edit" asp-route-id="@Model.Id" method="post">
+        <partial name="_Form" model="Model" />
+        <div class="mt-4">
+            <button class="btn btn-primary" type="submit">Lưu thay đổi</button>
+            <a class="btn btn-link" asp-action="Details" asp-route-id="@Model.Id">Hủy</a>
+        </div>
+    </form>
+</div></div>

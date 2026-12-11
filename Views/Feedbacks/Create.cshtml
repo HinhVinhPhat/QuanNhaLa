@@ -1,0 +1,64 @@
+@model FeedbackForm
+@{
+    ViewData["Title"] = "Ghi nhận phản hồi";
+    var customers = ViewBag.Customers as List<SelectListItem> ?? new List<SelectListItem>();
+    var categories = ViewBag.Categories as List<SelectListItem> ?? new List<SelectListItem>();
+    var dishes = ViewBag.Dishes as List<SelectListItem> ?? new List<SelectListItem>();
+}
+<h1 class="h4 mb-3">Ghi nhận phản hồi</h1>
+<div class="card"><div class="card-body">
+    <form asp-action="Create" method="post">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label">Khách hàng</label>
+                <select asp-for="CustomerId" class="form-select" asp-items="customers">
+                    <option value="">— Khách ẩn danh / chưa có hồ sơ —</option>
+                </select>
+                <span asp-validation-for="CustomerId" class="text-danger small"></span>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Loại</label>
+                <select asp-for="Type" class="form-select">
+                    @foreach (var t in Labels.FeedbackType) { <option value="@t.Key">@t.Value</option> }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Kênh tiếp nhận</label>
+                <select asp-for="Channel" class="form-select">
+                    @foreach (var c in Labels.Channel) { <option value="@c.Key">@c.Value</option> }
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Món liên quan</label>
+                <select asp-for="DishId" class="form-select" asp-items="dishes">
+                    <option value="">— Không liên quan món nào —</option>
+                </select>
+                @if (User.IsManager()) { <div class="form-text">Chưa có món? <a asp-controller="Catalog" asp-action="Index" asp-route-kind="dish">Thêm trong Danh mục</a></div> }
+                else { <div class="form-text">Chưa có món trong danh sách? Nhờ quản lý thêm.</div> }
+                <span asp-validation-for="DishId" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Nhóm vấn đề</label>
+                <select asp-for="CategoryId" class="form-select" asp-items="categories">
+                    <option value="">— Chưa phân loại —</option>
+                </select>
+                <span asp-validation-for="CategoryId" class="text-danger small"></span>
+            </div>
+            <div class="col-12">
+                <label class="form-label">Nội dung <span class="text-danger">*</span></label>
+                <textarea asp-for="Content" class="form-control" rows="4"></textarea>
+                <span asp-validation-for="Content" class="text-danger small"></span>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Điểm hài lòng (1-5)</label>
+                <input asp-for="Rating" type="number" min="1" max="5" class="form-control" />
+                <span asp-validation-for="Rating" class="text-danger small"></span>
+            </div>
+        </div>
+        <p class="small text-muted mt-3 mb-0">Khiếu nại cần xử lý trong 24 giờ, các loại khác trong 3 ngày.</p>
+        <div class="mt-3">
+            <button class="btn btn-primary" type="submit">Tiếp nhận</button>
+            <a class="btn btn-link" asp-action="Index">Hủy</a>
+        </div>
+    </form>
+</div></div>

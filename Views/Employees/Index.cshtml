@@ -1,0 +1,34 @@
+@model List<Employee>
+@{ ViewData["Title"] = "Nhân viên"; }
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h4 mb-0">Nhân viên</h1>
+    <a class="btn btn-primary" asp-action="Create"><i class="bi bi-plus-lg"></i> Thêm nhân viên</a>
+</div>
+<div class="card"><div class="table-responsive"><table class="table mb-0">
+    <thead class="table-light"><tr><th>Họ tên</th><th>Tên đăng nhập</th><th>Vai trò</th><th>Trạng thái</th><th>Đặt lại mật khẩu</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var e in Model)
+    {
+        <tr>
+            <td>@e.FullName</td>
+            <td>@e.Username</td>
+            <td>@Labels.RoleName(e.Role)</td>
+            <td><span class="badge @(e.IsActive ? "text-bg-success" : "text-bg-secondary")">@(e.IsActive ? "Đang làm" : "Đã khóa")</span></td>
+            <td>
+                <form asp-action="ResetPassword" asp-route-id="@e.Id" method="post" class="d-flex gap-1">
+                    <input type="password" name="newPassword" class="form-control form-control-sm" placeholder="Mật khẩu mới" minlength="6" autocomplete="new-password" required />
+                    <button class="btn btn-outline-primary btn-sm" type="submit">Đặt</button>
+                </form>
+            </td>
+            <td>
+                <form asp-action="Toggle" asp-route-id="@e.Id" method="post"
+                      onsubmit="return confirm('@(e.IsActive ? "Khóa tài khoản này?" : "Mở khóa tài khoản này?")')">
+                    <button class="btn btn-sm @(e.IsActive ? "btn-outline-danger" : "btn-outline-success")" type="submit">
+                        @(e.IsActive ? "Khóa" : "Mở khóa")
+                    </button>
+                </form>
+            </td>
+        </tr>
+    }
+    </tbody>
+</table></div></div>

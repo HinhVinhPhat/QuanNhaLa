@@ -1,0 +1,65 @@
+@model CatalogVm
+@{
+    ViewData["Title"] = "Danh mục";
+    var noun = Model.Kind switch { "category" => "nhóm vấn đề", "resolution" => "hướng giải quyết", _ => "món ăn" };
+    var example = Model.Kind switch
+    {
+        "category" => "Nhóm vấn đề mới, ví dụ: Giao hàng / mang về",
+        "resolution" => "Hướng giải quyết mới, ví dụ: Mời bữa ăn lần sau",
+        _ => "Tên món mới, ví dụ: Cá lóc nướng trui",
+    };
+}
+<h1 class="h4 mb-3">Danh mục</h1>
+
+<ul class="nav nav-tabs mb-3">
+    <li class="nav-item"><a class="nav-link @(Model.Kind == "dish" ? "active" : "")" asp-action="Index" asp-route-kind="dish">Món ăn</a></li>
+    <li class="nav-item"><a class="nav-link @(Model.Kind == "category" ? "active" : "")" asp-action="Index" asp-route-kind="category">Nhóm vấn đề</a></li>
+    <li class="nav-item"><a class="nav-link @(Model.Kind == "resolution" ? "active" : "")" asp-action="Index" asp-route-kind="resolution">Hướng giải quyết</a></li>
+</ul>
+
+<div class="card mb-3"><div class="card-body">
+    <form asp-action="Add" method="post" class="row g-2">
+        <input type="hidden" name="kind" value="@Model.Kind" />
+        <div class="col-md-8">
+            <input name="name" class="form-control" maxlength="100" required
+                   placeholder="@example" />
+        </div>
+        <div class="col-md-4"><button class="btn btn-primary" type="submit"><i class="bi bi-plus-lg"></i> Thêm @noun</button></div>
+    </form>
+</div></div>
+
+@if (Model.Items.Count == 0)
+{
+    <div class="card"><div class="card-body text-center text-muted py-4">Chưa có @noun nào.</div></div>
+}
+else
+{
+    <div class="card"><div class="table-responsive"><table class="table mb-0">
+        <thead class="table-light"><tr><th>Tên</th><th class="text-end">Số phản hồi đã dùng</th><th>Hiển thị</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var i in Model.Items)
+        {
+            <tr class="@(i.IsActive ? "" : "table-secondary")">
+                <td style="min-width:260px">
+                    <form asp-action="Rename" method="post" class="d-flex gap-1">
+                        <input type="hidden" name="kind" value="@Model.Kind" />
+                        <input type="hidden" name="id" value="@i.Id" />
+                        <input name="name" value="@i.Name" class="form-control form-control-sm" maxlength="100" required />
+                        <button class="btn btn-outline-primary btn-sm" type="submit">Lưu tên</button>
+                    </form>
+                </td>
+                <td class="text-end">@i.Used</td>
+                <td><span class="badge @(i.IsActive ? "text-bg-success" : "text-bg-secondary")">@(i.IsActive ? "Đang dùng" : "Đã ẩn")</span></td>
+                <td>
+                    <form asp-action="Toggle" method="post">
+                        <input type="hidden" name="kind" value="@Model.Kind" />
+                        <input type="hidden" name="id" value="@i.Id" />
+                        <button class="btn btn-sm @(i.IsActive ? "btn-outline-secondary" : "btn-outline-success")" type="submit">@(i.IsActive ? "Ẩn" : "Hiện lại")</button>
+                    </form>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table></div></div>
+    <p class="small text-muted mt-2">Mục đã ẩn sẽ không còn xuất hiện khi chọn, nhưng các phản hồi cũ vẫn giữ nguyên thông tin. Đổi tên sẽ áp dụng cho cả phản hồi cũ.</p>
+}

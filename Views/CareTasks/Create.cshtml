@@ -1,0 +1,48 @@
+@model CareForm
+@{
+    ViewData["Title"] = "Thêm việc chăm sóc";
+    var customers = ViewBag.Customers as List<SelectListItem> ?? new List<SelectListItem>();
+    var staff = ViewBag.Staff as List<SelectListItem> ?? new List<SelectListItem>();
+}
+<h1 class="h4 mb-3">Thêm việc chăm sóc</h1>
+<div class="card"><div class="card-body">
+    <form asp-action="Create" method="post">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label">Khách hàng <span class="text-danger">*</span></label>
+                <select asp-for="CustomerId" class="form-select" asp-items="customers">
+                    <option value="0">— Chọn khách hàng —</option>
+                </select>
+                <span asp-validation-for="CustomerId" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Loại chăm sóc</label>
+                <select asp-for="Type" class="form-select">
+                    @foreach (var t in Labels.CareType) { <option value="@t.Key">@t.Value</option> }
+                </select>
+                <span asp-validation-for="Type" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Ngày hẹn <span class="text-danger">*</span></label>
+                <input type="date" name="DueDate" class="form-control" value="@(Model.DueDate?.ToString("yyyy-MM-dd"))" min="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                <span asp-validation-for="DueDate" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Giao cho</label>
+                <select asp-for="AssignedToId" class="form-select" asp-items="staff">
+                    <option value="">— Chưa giao —</option>
+                </select>
+                <span asp-validation-for="AssignedToId" class="text-danger small"></span>
+            </div>
+            <div class="col-12">
+                <label class="form-label">Nội dung <span class="text-danger">*</span></label>
+                <textarea asp-for="Content" class="form-control" rows="3" placeholder="Cần làm gì với khách này?"></textarea>
+                <span asp-validation-for="Content" class="text-danger small"></span>
+            </div>
+        </div>
+        <div class="mt-4">
+            <button class="btn btn-primary" type="submit">Lưu</button>
+            <a class="btn btn-link" asp-action="Index">Hủy</a>
+        </div>
+    </form>
+</div></div>

@@ -1,0 +1,33 @@
+@model EmployeeForm
+@{ ViewData["Title"] = "Thêm nhân viên"; }
+<div class="row justify-content-center"><div class="col-md-8 col-lg-6">
+    <h1 class="h4 mb-3">Thêm nhân viên</h1>
+    <div class="card"><div class="card-body">
+        <form asp-action="Create" method="post">
+            <div class="mb-3">
+                <label class="form-label">Họ tên</label>
+                <input asp-for="FullName" class="form-control" />
+                <span asp-validation-for="FullName" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Tên đăng nhập</label>
+                <input asp-for="Username" class="form-control" autocomplete="off" />
+                <span asp-validation-for="Username" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Vai trò</label>
+                <select asp-for="Role" class="form-select">
+                    @foreach (var r in Labels.Role) { <option value="@r.Key">@r.Value</option> }
+                </select>
+                <span asp-validation-for="Role" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Mật khẩu ban đầu</label>
+                <input asp-for="Password" type="password" class="form-control" autocomplete="new-password" />
+                <span asp-validation-for="Password" class="text-danger small"></span>
+            </div>
+            <button class="btn btn-primary" type="submit">Lưu</button>
+            <a class="btn btn-link" asp-action="Index">Hủy</a>
+        </form>
+    </div></div>
+</div></div>

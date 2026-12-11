@@ -1,0 +1,158 @@
+@model FeedbackDetailVm
+@{
+    var f = Model.Feedback;
+    ViewData["Title"] = "Phản hồi #" + f.Id;
+    var closed = f.Status == FeedbackStatus.Closed;
+    var canClaim = f.Status == FeedbackStatus.New && f.AssignedToId == null;
+}
+<div class="mb-3">
+    <a asp-action="Index" class="small"><i class="bi bi-arrow-left"></i> Danh sách phản hồi</a>
+    <h1 class="h4 mt-1">
+        Phản hồi #@f.Id
+        <span class="badge @Labels.Badge(f.Type) align-middle">@Labels.FeedbackTypeName(f.Type)</span>
+        <span class="badge @Labels.Badge(f.Status) align-middle">@Labels.StatusName(f.Status)</span>
+    </h1>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card mb-3"><div class="card-body">
+            <div class="small text-muted mb-2">
+                @Labels.ChannelName(f.Channel) · tiếp nhận @Fmt.DateTimeText(f.CreatedAt)
+                @if (f.Rating is int r) { <text> · điểm @r/5</text> }
+            </div>
+            <p class="text-prewrap mb-0">@f.Content</p>
+        </div></div>
+
+        @if (f.ResolutionOption is not null)
+        {
+            <div class="alert alert-success">
+                <div><strong>Hướng giải quyết:</strong> @f.ResolutionOption.Name
+                    @if (f.Compensation is decimal money) { <text> · đền bù <strong>@Fmt.Money(money)</strong></text> }
+                </div>
+                <div><strong>Khách sau xử lý:</strong>
+                    @(f.CustomerSatisfied switch { true => "Hài lòng", false => "Chưa hài lòng", _ => "Chưa xác nhận" })
+                </div>
+                @if (!string.IsNullOrEmpty(f.Resolution)) { <div class="mt-1 text-prewrap">@f.Resolution</div> }
+            </div>
+        }
+
+        <div class="card"><div class="card-body">
+            <h2 class="h6">Lịch sử xử lý</h2>
+            <ul class="list-unstyled mb-0">
+            @foreach (var l in f.Logs.OrderBy(l => l.CreatedAt))
+            {
+                <li class="border-start border-3 ps-3 mb-3">
+                    <div><strong>@l.Action</strong> <span class="text-muted small">· @(l.Employee?.FullName ?? "Hệ thống") · @Fmt.DateTimeText(l.CreatedAt)</span></div>
+                    @if (!string.IsNullOrEmpty(l.Note)) { <div class="text-prewrap small">@l.Note</div> }
+                </li>
+            }
+            </ul>
+        </div></div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card mb-3"><div class="card-body">
+            <dl class="row mb-0 small">
+                <dt class="col-5">Khách hàng</dt>
+                <dd class="col-7">
+                    @if (f.Customer is not null)
+                    {
+                        <a asp-controller="Customers" asp-action="Details" asp-route-id="@f.Customer.Id">@f.Customer.FullName</a>
+                        <div><a href="tel:@f.Customer.Phone">@f.Customer.Phone</a></div>
+                    }
+                    else { <text>Ẩn danh</text> }
+                </dd>
+                @if (f.Dish is not null) { <dt class="col-5">Món liên quan</dt><dd class="col-7 fw-semibold">@f.Dish.Name</dd> }
+                <dt class="col-5">Nhóm vấn đề</dt><dd class="col-7">@(f.Category?.Name ?? "Chưa phân loại")</dd>
+                <dt class="col-5">Phụ trách</dt><dd class="col-7">@(f.AssignedTo?.FullName ?? "Chưa phân công")</dd>
+                <dt class="col-5">Hạn xử lý</dt>
+                <dd class="col-7 @(f.IsOverdue ? "text-danger fw-semibold" : "")">@Fmt.DateTimeText(f.DueDate)@(f.IsOverdue ? " (quá hạn)" : "")</dd>
+                @if (f.ResolvedAt is not null) { <dt class="col-5">Giải quyết lúc</dt><dd class="col-7">@Fmt.DateTimeText(f.ResolvedAt)</dd> }
+            </dl>
+        </div></div>
+
+        @if (!closed)
+        {
+            if (User.IsManager() && f.Status != FeedbackStatus.Resolved)
+            {
+                <div class="card mb-3"><div class="card-body">
+                    <h2 class="h6">Phân công</h2>
+                    <form asp-action="Assign" asp-route-id="@f.Id" method="post" class="d-flex gap-2">
+                        <select name="employeeId" class="form-select form-select-sm">
+                            @foreach (var e in Model.Staff)
+                            {
+                                <option value="@e.Id" selected="@(e.Id == f.AssignedToId)">@e.FullName</option>
+                            }
+                        </select>
+                        <button class="btn btn-outline-primary btn-sm" type="submit">Giao</button>
+                    </form>
+                </div></div>
+            }
+
+            if (canClaim)
+            {
+                <div class="card mb-3"><div class="card-body">
+                    <h2 class="h6">Nhận xử lý</h2>
+                    <form asp-action="SetStatus" asp-route-id="@f.Id" method="post">
+                        <input type="hidden" name="status" value="@FeedbackStatus.Processing" />
+                        <button class="btn btn-primary btn-sm" type="submit">Tôi sẽ xử lý phản hồi này</button>
+                    </form>
+                </div></div>
+            }
+
+            if (Model.CanHandle)
+            {
+                <div class="card mb-3"><div class="card-body">
+                    <h2 class="h6">Ghi chú xử lý</h2>
+                    <form asp-action="AddNote" asp-route-id="@f.Id" method="post">
+                        <textarea name="note" class="form-control mb-2" rows="2" maxlength="1000" placeholder="Đã liên hệ khách, hẹn gặp..." required></textarea>
+                        <button class="btn btn-outline-primary btn-sm" type="submit">Thêm ghi chú</button>
+                    </form>
+                </div></div>
+
+                if (f.Status == FeedbackStatus.Processing)
+                {
+                    <div class="card mb-3"><div class="card-body">
+                        <h2 class="h6">Giải quyết phản hồi</h2>
+                        <form asp-action="SetStatus" asp-route-id="@f.Id" method="post">
+                            <input type="hidden" name="status" value="@FeedbackStatus.Resolved" />
+                            <label class="form-label small mb-1">Hướng giải quyết <span class="text-danger">*</span></label>
+                            <select name="resolutionOptionId" class="form-select form-select-sm mb-2" required>
+                                <option value="">— Chọn —</option>
+                                @foreach (var r in Model.Options) { <option value="@r.Id">@r.Name</option> }
+                            </select>
+                            <label class="form-label small mb-1">Giá trị đền bù (₫), nếu có</label>
+                            <input type="number" name="compensation" min="0" max="100000000" step="1000" class="form-control form-control-sm mb-2" placeholder="Ví dụ: tiền món tặng, voucher, hoàn tiền" />
+                            <label class="form-label small mb-1">Mô tả đã làm gì <span class="text-danger">*</span></label>
+                            <textarea name="note" class="form-control mb-2" rows="3" maxlength="1000" placeholder="Đã gọi xin lỗi khách, tặng 1 phần cá kho, báo bếp trưởng điều chỉnh..." required></textarea>
+                            <label class="form-label small mb-1">Khách có hài lòng sau xử lý không?</label>
+                            <select name="satisfied" class="form-select form-select-sm mb-2">
+                                <option value="">Chưa xác nhận với khách</option>
+                                <option value="yes">Khách hài lòng</option>
+                                <option value="no">Khách chưa hài lòng</option>
+                            </select>
+                            <button class="btn btn-success btn-sm" type="submit">Xác nhận đã giải quyết</button>
+                        </form>
+                    </div></div>
+                }
+                else if (f.Status == FeedbackStatus.Resolved)
+                {
+                    <div class="card mb-3"><div class="card-body">
+                        <h2 class="h6">Sau khi giải quyết</h2>
+                        <form asp-action="SetStatus" asp-route-id="@f.Id" method="post" class="mb-3"
+                              onsubmit="return confirm('Đóng phản hồi? Sau khi đóng sẽ không sửa được nữa.')">
+                            <input type="hidden" name="status" value="@FeedbackStatus.Closed" />
+                            <button class="btn btn-secondary btn-sm" type="submit">Đóng phản hồi</button>
+                        </form>
+                        <form asp-action="SetStatus" asp-route-id="@f.Id" method="post">
+                            <input type="hidden" name="status" value="@FeedbackStatus.Processing" />
+                            <textarea name="note" class="form-control mb-2" rows="2" maxlength="1000" placeholder="Lý do mở lại (bắt buộc)" required></textarea>
+                            <button class="btn btn-outline-warning btn-sm" type="submit">Mở lại để xử lý tiếp</button>
+                        </form>
+                    </div></div>
+                }
+            }
+        }
+    </div>
+</div>

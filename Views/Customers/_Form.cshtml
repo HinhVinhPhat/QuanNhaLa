@@ -1,0 +1,66 @@
+@model CustomerForm
+@{ var staff = ViewBag.Staff as List<SelectListItem> ?? new List<SelectListItem>(); }
+<div class="row g-3">
+    <div class="col-md-6">
+        <label class="form-label">Họ tên <span class="text-danger">*</span></label>
+        <input asp-for="FullName" class="form-control" />
+        <span asp-validation-for="FullName" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6">
+        <label class="form-label">Số điện thoại <span class="text-danger">*</span></label>
+        <input asp-for="Phone" class="form-control" inputmode="tel" placeholder="0901234567" />
+        <span asp-validation-for="Phone" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6">
+        <label class="form-label">Email</label>
+        <input asp-for="Email" type="email" class="form-control" />
+        <span asp-validation-for="Email" class="text-danger small"></span>
+    </div>
+    <div class="col-md-3">
+        <label class="form-label">Giới tính</label>
+        <select asp-for="Gender" class="form-select">
+            <option value="">— Chưa rõ —</option>
+            @foreach (var g in Labels.Gender) { <option value="@g.Key">@g.Value</option> }
+        </select>
+        <span asp-validation-for="Gender" class="text-danger small"></span>
+    </div>
+    <div class="col-md-3">
+        <label class="form-label">Ngày sinh</label>
+        <input type="date" name="BirthDate" class="form-control" value="@(Model.BirthDate?.ToString("yyyy-MM-dd"))" max="@DateTime.Today.ToString("yyyy-MM-dd")" />
+        <span asp-validation-for="BirthDate" class="text-danger small"></span>
+    </div>
+    <div class="col-12">
+        <label class="form-label">Địa chỉ</label>
+        <input asp-for="Address" class="form-control" />
+        <span asp-validation-for="Address" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6">
+        <label class="form-label">Nguồn khách</label>
+        <select asp-for="Source" class="form-select">
+            @foreach (var s in Labels.Source) { <option value="@s.Key">@s.Value</option> }
+        </select>
+        <span asp-validation-for="Source" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6">
+        <label class="form-label">Nhân viên phụ trách</label>
+        <select asp-for="AssignedToId" class="form-select" asp-items="staff">
+            <option value="">— Chưa giao —</option>
+        </select>
+        <span asp-validation-for="AssignedToId" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6">
+        <label class="form-label">Sở thích, món ưa thích</label>
+        <textarea asp-for="Preferences" class="form-control" rows="2"></textarea>
+        <span asp-validation-for="Preferences" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6">
+        <label class="form-label text-danger">Dị ứng, kiêng kỵ</label>
+        <textarea asp-for="Allergies" class="form-control" rows="2"></textarea>
+        <span asp-validation-for="Allergies" class="text-danger small"></span>
+    </div>
+    <div class="col-12">
+        <label class="form-label">Ghi chú khác</label>
+        <textarea asp-for="Notes" class="form-control" rows="3"></textarea>
+        <span asp-validation-for="Notes" class="text-danger small"></span>
+    </div>
+</div>

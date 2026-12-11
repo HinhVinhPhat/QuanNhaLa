@@ -1,0 +1,99 @@
+@model FeedbackStatsVm
+@{
+    ViewData["Title"] = "Thống kê phản hồi";
+    string Tab(int d) => Model.Days == d ? "active" : "";
+    var maxCat = Model.ByCategory.Count == 0 ? 1 : Math.Max(1, Model.ByCategory.Max(r => r.Count));
+    var maxDish = Model.Dishes.Count == 0 ? 1 : Math.Max(1, Model.Dishes.Max(r => r.Count));
+    var known = Model.SatisfiedYes + Model.SatisfiedNo;
+}
+<div class="mb-3">
+    <a asp-action="Index" class="small"><i class="bi bi-arrow-left"></i> Danh sách phản hồi</a>
+    <h1 class="h4 mt-1">Thống kê phản hồi và khiếu nại</h1>
+</div>
+
+<ul class="nav nav-pills mb-3">
+    <li class="nav-item"><a class="nav-link @Tab(30)" asp-action="Stats" asp-route-days="30">30 ngày</a></li>
+    <li class="nav-item"><a class="nav-link @Tab(90)" asp-action="Stats" asp-route-days="90">90 ngày</a></li>
+    <li class="nav-item"><a class="nav-link @Tab(365)" asp-action="Stats" asp-route-days="365">1 năm</a></li>
+    <li class="nav-item"><a class="nav-link @Tab(0)" asp-action="Stats" asp-route-days="0">Tất cả</a></li>
+</ul>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body">
+        <div class="text-muted small">Tổng phản hồi</div>
+        <div class="stat-value">@Model.Total</div>
+        <div class="small text-muted">@Model.Complaints khiếu nại</div>
+    </div></div></div>
+    <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body">
+        <div class="text-muted small">Đang mở</div>
+        <div class="stat-value">@Model.Open</div>
+        <div class="small @(Model.Overdue > 0 ? "text-danger" : "text-muted")">@Model.Overdue quá hạn</div>
+    </div></div></div>
+    <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body">
+        <div class="text-muted small">Thời gian giải quyết trung bình</div>
+        <div class="stat-value">@(Model.AvgResolveHours is double h ? (h < 48 ? h.ToString("0.#") + " giờ" : (h / 24).ToString("0.#") + " ngày") : "—")</div>
+        <div class="small text-muted">@Model.Resolved ca đã giải quyết</div>
+    </div></div></div>
+    <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body">
+        <div class="text-muted small">Khách hài lòng sau xử lý</div>
+        <div class="stat-value">@(known == 0 ? "—" : (Model.SatisfiedYes * 100 / known) + "%")</div>
+        <div class="small text-muted">@Model.SatisfiedYes / @known ca đã xác nhận · đền bù @Fmt.Money(Model.TotalCompensation)</div>
+    </div></div></div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-6"><div class="card h-100"><div class="card-body">
+        <h2 class="h6">Khiếu nại theo nhóm vấn đề</h2>
+        @if (Model.ByCategory.Count == 0) { <p class="text-muted mb-0">Chưa có khiếu nại trong khoảng thời gian này.</p> }
+        @foreach (var r in Model.ByCategory)
+        {
+            <div class="mb-2">
+                <div class="d-flex justify-content-between small"><span>@r.Label</span><strong>@r.Count</strong></div>
+                <div class="bar-track"><div class="bar-fill" style="width:@(r.Count * 100 / maxCat)%"></div></div>
+            </div>
+        }
+    </div></div></div>
+
+    <div class="col-lg-6"><div class="card h-100"><div class="card-body">
+        <h2 class="h6">Món bị phản ánh nhiều nhất</h2>
+        @if (Model.Dishes.Count == 0) { <p class="text-muted mb-0">Chưa có phản hồi nào gắn với món.</p> }
+        else
+        {
+            <div class="table-responsive"><table class="table table-sm mb-0">
+                <thead><tr><th>Món</th><th class="text-end">Khiếu nại</th><th class="text-end">Khen</th><th class="text-end">Điểm TB</th></tr></thead>
+                <tbody>
+                @foreach (var r in Model.Dishes)
+                {
+                    <tr>
+                        <td>
+                            @r.Label
+                            <div class="bar-track mt-1" style="height:.4rem"><div class="bar-fill bg-danger" style="width:@(r.Count * 100 / maxDish)%"></div></div>
+                        </td>
+                        <td class="text-end">@r.Count</td>
+                        <td class="text-end">@r.Count2</td>
+                        <td class="text-end">@(r.Avg is double a ? a.ToString("0.0") : "—")</td>
+                    </tr>
+                }
+                </tbody>
+            </table></div>
+        }
+    </div></div></div>
+
+    <div class="col-12"><div class="card"><div class="card-body">
+        <h2 class="h6">Hướng giải quyết đã áp dụng</h2>
+        @if (Model.Resolutions.Count == 0) { <p class="text-muted mb-0">Chưa có ca nào được giải quyết.</p> }
+        else
+        {
+            <div class="table-responsive"><table class="table mb-0">
+                <thead class="table-light"><tr><th>Hướng giải quyết</th><th class="text-end">Số ca</th><th class="text-end">Khách hài lòng</th><th class="text-end">Tổng đền bù</th></tr></thead>
+                <tbody>
+                @foreach (var r in Model.Resolutions)
+                {
+                    <tr><td>@r.Label</td><td class="text-end">@r.Count</td><td class="text-end">@r.Count2 / @r.Count</td>
+                        <td class="text-end">@(r.Amount > 0 ? Fmt.Money(r.Amount) : "—")</td></tr>
+                }
+                </tbody>
+            </table></div>
+        }
+    </div></div></div>
+</div>

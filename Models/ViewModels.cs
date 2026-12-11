@@ -1,0 +1,253 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace QuanNhaLa.Models;
+
+public class LoginVm
+{
+    string _username = "";
+
+    [Required(ErrorMessage = "Vui lòng nhập tên đăng nhập")]
+    public string Username
+    {
+        // Trim ngay khi nhận dữ liệu để dán kèm dấu cách vẫn đăng nhập được.
+        get => _username;
+        set => _username = (value ?? "").Trim();
+    }
+
+    [Required(ErrorMessage = "Vui lòng nhập mật khẩu")]
+    public string Password { get; set; } = "";
+
+    public bool RememberMe { get; set; }
+    public string? ReturnUrl { get; set; }
+}
+
+public class ChangePasswordVm
+{
+    [Required(ErrorMessage = "Vui lòng nhập mật khẩu hiện tại")]
+    public string Current { get; set; } = "";
+
+    [Required(ErrorMessage = "Vui lòng nhập mật khẩu mới")]
+    [MinLength(6, ErrorMessage = "Mật khẩu mới tối thiểu 6 ký tự")]
+    public string New { get; set; } = "";
+
+    [Compare(nameof(New), ErrorMessage = "Mật khẩu nhập lại không khớp")]
+    public string Confirm { get; set; } = "";
+}
+
+public class CustomerForm
+{
+    public int Id { get; set; }
+
+    [Required(ErrorMessage = "Vui lòng nhập họ tên"), StringLength(100)]
+    public string FullName { get; set; } = "";
+
+    [Required(ErrorMessage = "Vui lòng nhập số điện thoại")]
+    public string Phone { get; set; } = "";
+
+    [EmailAddress(ErrorMessage = "Email không hợp lệ"), StringLength(100)]
+    public string? Email { get; set; }
+
+    public string? Gender { get; set; }
+    public DateOnly? BirthDate { get; set; }
+
+    [StringLength(200)] public string? Address { get; set; }
+    public string Source { get; set; } = "WalkIn";
+    [StringLength(500)] public string? Preferences { get; set; }
+    [StringLength(500)] public string? Allergies { get; set; }
+    [StringLength(1000)] public string? Notes { get; set; }
+    public int? AssignedToId { get; set; }
+}
+
+public class CareForm
+{
+    [Range(1, int.MaxValue, ErrorMessage = "Vui lòng chọn khách hàng")]
+    public int CustomerId { get; set; }
+
+    public string Type { get; set; } = CareTypes.Other;
+
+    [Required(ErrorMessage = "Vui lòng nhập nội dung"), StringLength(500)]
+    public string Content { get; set; } = "";
+
+    [Required(ErrorMessage = "Vui lòng chọn ngày hẹn")]
+    public DateTime? DueDate { get; set; }
+
+    public int? AssignedToId { get; set; }
+}
+
+public class FeedbackForm
+{
+    public int? CustomerId { get; set; }
+    public string Type { get; set; } = FeedbackTypes.Complaint;
+    public string Channel { get; set; } = "Direct";
+
+    [Required(ErrorMessage = "Vui lòng nhập nội dung phản hồi"), StringLength(2000)]
+    public string Content { get; set; } = "";
+
+    [Range(1, 5, ErrorMessage = "Điểm từ 1 đến 5")]
+    public int? Rating { get; set; }
+
+    public int? DishId { get; set; }
+
+    public int? CategoryId { get; set; }
+}
+
+public class EmployeeForm
+{
+    string _username = "";
+
+    [Required(ErrorMessage = "Vui lòng nhập tên đăng nhập"), StringLength(50, MinimumLength = 3, ErrorMessage = "Tên đăng nhập 3-50 ký tự")]
+    [RegularExpression(@"^[a-zA-Z0-9_.]+$", ErrorMessage = "Chỉ dùng chữ không dấu, số, dấu chấm và gạch dưới")]
+    public string Username
+    {
+        // Trim trước khi kiểm tra để " nv1 " và "nv1" không thành hai tài khoản khác nhau.
+        get => _username;
+        set => _username = (value ?? "").Trim();
+    }
+
+    [Required(ErrorMessage = "Vui lòng nhập họ tên"), StringLength(100)]
+    public string FullName { get; set; } = "";
+
+    public string Role { get; set; } = Roles.Staff;
+
+    [Required(ErrorMessage = "Vui lòng nhập mật khẩu")]
+    [MinLength(6, ErrorMessage = "Mật khẩu tối thiểu 6 ký tự")]
+    public string Password { get; set; } = "";
+}
+
+// ---- Dữ liệu hiển thị ----
+
+public class CustomerListItem
+{
+    public int Id { get; set; }
+    public string FullName { get; set; } = "";
+    public string Phone { get; set; } = "";
+    public bool IsActive { get; set; }
+    public DateOnly? BirthDate { get; set; }
+    public string? AssignedName { get; set; }
+    public int VisitCount { get; set; }
+    public decimal TotalSpent { get; set; }
+    public DateTime? LastVisit { get; set; }
+    public string Tier => Helpers.CustomerTier.Of(VisitCount, TotalSpent);
+}
+
+public class CustomerListVm
+{
+    public List<CustomerListItem> Items { get; set; } = new();
+    public string? Q { get; set; }
+    public string Status { get; set; } = "active";
+    public int Page { get; set; } = 1;
+    public int TotalPages { get; set; } = 1;
+    public int Total { get; set; }
+}
+
+public class CustomerDetailVm
+{
+    public Customer Customer { get; set; } = null!;
+    public List<Visit> Visits { get; set; } = new();
+    public List<CareTask> Tasks { get; set; } = new();
+    public List<Feedback> Feedbacks { get; set; } = new();
+    public int VisitCount { get; set; }
+    public decimal TotalSpent { get; set; }
+    public string Tier => Helpers.CustomerTier.Of(VisitCount, TotalSpent);
+}
+
+public class TopCustomer
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = "";
+    public int Visits { get; set; }
+    public decimal Spent { get; set; }
+}
+
+public class MonthRevenue
+{
+    public string Label { get; set; } = "";
+    public decimal Total { get; set; }
+}
+
+public class BirthdayItem
+{
+    public int CustomerId { get; set; }
+    public string Name { get; set; } = "";
+    public string Phone { get; set; } = "";
+    public DateTime Date { get; set; }
+}
+
+public class DashboardVm
+{
+    public int ActiveCustomers { get; set; }
+    public int NewCustomersThisMonth { get; set; }
+    public decimal RevenueThisMonth { get; set; }
+    public int TasksDue { get; set; }
+    public int TasksOverdue { get; set; }
+    public int OpenFeedbacks { get; set; }
+    public int OverdueFeedbacks { get; set; }
+    public double? AvgRating { get; set; }
+    public List<TopCustomer> TopCustomers { get; set; } = new();
+    public List<MonthRevenue> Months { get; set; } = new();
+    public List<BirthdayItem> Birthdays { get; set; } = new();
+    public List<CareTask> MyTasks { get; set; } = new();
+    public List<Feedback> RecentFeedbacks { get; set; } = new();
+}
+
+public class CareListVm
+{
+    public string Tab { get; set; } = "due";
+    public List<CareTask> Items { get; set; } = new();
+    public Dictionary<string, int> Counts { get; set; } = new();
+}
+
+public class FeedbackListVm
+{
+    public string Filter { get; set; } = "open";
+    public string? Q { get; set; }
+    public List<Feedback> Items { get; set; } = new();
+}
+
+public class FeedbackDetailVm
+{
+    public Feedback Feedback { get; set; } = null!;
+    public bool CanHandle { get; set; }
+    public List<Employee> Staff { get; set; } = new();
+    public List<ResolutionOption> Options { get; set; } = new();
+}
+
+public class StatRow
+{
+    public string Label { get; set; } = "";
+    public int Count { get; set; }
+    public int Count2 { get; set; }
+    public decimal Amount { get; set; }
+    public double? Avg { get; set; }
+}
+
+public class FeedbackStatsVm
+{
+    public int Days { get; set; }
+    public int Total { get; set; }
+    public int Complaints { get; set; }
+    public int Open { get; set; }
+    public int Overdue { get; set; }
+    public int Resolved { get; set; }
+    public double? AvgResolveHours { get; set; }
+    public int SatisfiedYes { get; set; }
+    public int SatisfiedNo { get; set; }
+    public decimal TotalCompensation { get; set; }
+    public List<StatRow> ByCategory { get; set; } = new();
+    public List<StatRow> Dishes { get; set; } = new();
+    public List<StatRow> Resolutions { get; set; } = new();
+}
+
+public class CatalogItem
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = "";
+    public bool IsActive { get; set; }
+    public int Used { get; set; }
+}
+
+public class CatalogVm
+{
+    public string Kind { get; set; } = "dish";
+    public List<CatalogItem> Items { get; set; } = new();
+}
