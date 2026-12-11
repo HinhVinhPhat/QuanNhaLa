@@ -114,6 +114,24 @@ public class EmployeeForm
     public string Password { get; set; } = "";
 }
 
+public class EmployeeEditForm
+{
+    string _username = "";
+
+    [Required(ErrorMessage = "Vui lòng nhập tên đăng nhập"), StringLength(50, MinimumLength = 3, ErrorMessage = "Tên đăng nhập 3-50 ký tự")]
+    [RegularExpression(@"^[a-zA-Z0-9_.]+$", ErrorMessage = "Chỉ dùng chữ không dấu, số, dấu chấm và gạch dưới")]
+    public string Username
+    {
+        get => _username;
+        set => _username = (value ?? "").Trim();
+    }
+
+    [Required(ErrorMessage = "Vui lòng nhập họ tên"), StringLength(100)]
+    public string FullName { get; set; } = "";
+
+    public string Role { get; set; } = Roles.Staff;
+}
+
 // ---- Dữ liệu hiển thị ----
 
 public class CustomerListItem
@@ -135,9 +153,19 @@ public class CustomerListVm
     public List<CustomerListItem> Items { get; set; } = new();
     public string? Q { get; set; }
     public string Status { get; set; } = "active";
+    public string Tier { get; set; } = "all";
+    public string Sort { get; set; } = "name";
+    public int? BirthMonth { get; set; }
     public int Page { get; set; } = 1;
     public int TotalPages { get; set; } = 1;
     public int Total { get; set; }
+}
+
+public class CustomerImportVm
+{
+    public int Imported { get; set; }
+    public int Skipped { get; set; }
+    public List<string> Errors { get; set; } = new();
 }
 
 public class CustomerDetailVm
@@ -146,6 +174,7 @@ public class CustomerDetailVm
     public List<Visit> Visits { get; set; } = new();
     public List<CareTask> Tasks { get; set; } = new();
     public List<Feedback> Feedbacks { get; set; } = new();
+    public List<AuditLog> Audits { get; set; } = new();
     public int VisitCount { get; set; }
     public decimal TotalSpent { get; set; }
     public string Tier => Helpers.CustomerTier.Of(VisitCount, TotalSpent);

@@ -1,0 +1,56 @@
+@model CustomerImportVm
+@{ ViewData["Title"] = "Nhập khách hàng từ CSV"; }
+<div class="row justify-content-center"><div class="col-lg-8">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h4 mb-0">Nhập khách hàng từ CSV</h1>
+        <a class="btn btn-link" asp-action="Index">Quay lại danh sách</a>
+    </div>
+
+    <div class="card mb-3"><div class="card-body">
+        <p class="mb-2">Tệp CSV cần có các cột theo thứ tự sau (dòng đầu là tiêu đề, dòng trống sẽ bỏ qua):</p>
+        <ol class="small mb-2">
+            <li><strong>Họ tên</strong> (bắt buộc)</li>
+            <li><strong>Số điện thoại</strong> (bắt buộc, bắt đầu bằng 0, 10–11 số)</li>
+            <li>Email</li>
+            <li>Giới tính (Nam / Nữ / Khác)</li>
+            <li>Ngày sinh (dd/MM/yyyy)</li>
+            <li>Địa chỉ</li>
+            <li>Nguồn khách (Khách vãng lai / Facebook / Zalo / Google Maps / Người quen giới thiệu / Khác)</li>
+            <li>Sở thích</li>
+            <li>Dị ứng</li>
+            <li>Ghi chú</li>
+        </ol>
+        <p class="small text-muted mb-2">Tối đa 500 dòng mỗi lần, tệp tối đa 2 MB. Dòng lỗi sẽ bị bỏ qua và liệt kê bên dưới, các dòng đúng vẫn được thêm.</p>
+        <a class="btn btn-outline-secondary btn-sm" asp-action="Template"><i class="bi bi-filetype-csv"></i> Tải tệp mẫu</a>
+    </div></div>
+
+    <div class="card mb-3"><div class="card-body">
+        <form asp-action="Import" method="post" enctype="multipart/form-data">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+            <div class="mb-3">
+                <label class="form-label">Chọn tệp CSV</label>
+                <input type="file" name="file" class="form-control" accept=".csv,text/csv" required />
+            </div>
+            <button class="btn btn-primary" type="submit"><i class="bi bi-upload"></i> Nhập dữ liệu</button>
+        </form>
+    </div></div>
+
+    @if (Model.Imported > 0 || Model.Skipped > 0)
+    {
+        <div class="card"><div class="card-body">
+            <h2 class="h6">Kết quả</h2>
+            <p class="mb-2">
+                Đã thêm <span class="badge text-bg-success">@Model.Imported</span> khách hàng,
+                bỏ qua <span class="badge @(Model.Skipped > 0 ? "text-bg-warning" : "text-bg-secondary")">@Model.Skipped</span> dòng.
+            </p>
+            @if (Model.Errors.Count > 0)
+            {
+                <p class="small text-muted mb-1">Các dòng cần sửa (tối đa 50 dòng đầu):</p>
+                <ul class="small text-danger mb-0">
+                    @foreach (var e in Model.Errors) { <li>@e</li> }
+                </ul>
+                <p class="small text-muted mt-2 mb-0">Sửa các dòng này trong tệp rồi nhập lại; các khách đã thêm sẽ bị báo trùng số điện thoại.</p>
+            }
+        </div></div>
+    }
+</div></div>

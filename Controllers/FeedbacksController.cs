@@ -115,6 +115,10 @@ public class FeedbacksController(AppDbContext db) : Controller
         db.Feedbacks.Add(fb);
         await db.SaveChangesAsync();
 
+        Audit.Log(db, User.GetEmployeeId(), "Tiếp nhận phản hồi", "Feedback", fb.Id,
+            $"{Labels.FeedbackTypeName(fb.Type)} · hạn {fb.DueDate:dd/MM/yyyy HH:mm}");
+        await db.SaveChangesAsync();
+
         TempData["Ok"] = "Đã tiếp nhận phản hồi";
         return RedirectToAction(nameof(Details), new { id = fb.Id });
     }
@@ -228,6 +232,39 @@ public class FeedbacksController(AppDbContext db) : Controller
     /// <summary>Thống kê: nhóm vấn đề, món bị phản ánh nhiều, hướng giải quyết và mức độ hài lòng.</summary>
     public async Task<IActionResult> Stats(int days = 90)
     {
+        return View(await BuildStatsAsync(days));
+    }
+
+    /// <summary>Xuất số liệu thống kê ra CSV để đưa vào báo cáo.</summary>
+    public async Task<IActionResult> StatsExport(int days = 90)
+    {
+        var vm = await BuildStatsAsync(days);
+        var rows = new List<string[]>
+        {
+            new[] { "Nhóm", "Chỉ số", "Số lượng", "Số lượng 2", "Giá trị (₫)", "Trung bình" },
+            new[] { "Tổng quan", "Tổng phản hồi", vm.Total.ToString(), "", "", "" },
+            new[] { "Tổng quan", "Khiếu nại", vm.Complaints.ToString(), "", "", "" },
+            new[] { "Tổng quan", "Đang mở", vm.Open.ToString(), "", "", "" },
+            new[] { "Tổng quan", "Quá hạn", vm.Overdue.ToString(), "", "", "" },
+            new[] { "Tổng quan", "Đã giải quyết", vm.Resolved.ToString(), "", "", "" },
+            new[] { "Tổng quan", "Giờ xử lý trung bình", "", "", "",
+                vm.AvgResolveHours?.ToString("0.#") ?? "" },
+            new[] { "Tổng quan", "Khách hài lòng", vm.SatisfiedYes.ToString(), "", "", "" },
+            new[] { "Tổng quan", "Khách chưa hài lòng", vm.SatisfiedNo.ToString(), "", "", "" },
+            new[] { "Tổng quan", "Tổng đền bù", "", "", vm.TotalCompensation.ToString("0.##"), "" },
+        };
+        rows.AddRange(vm.ByCategory.Select(r => new[] { "Nhóm vấn đề", r.Label, r.Count.ToString(), "", "", "" }));
+        rows.AddRange(vm.Dishes.Select(r => new[] { "Món", r.Label, r.Count.ToString(), r.Count2.ToString(), "",
+            r.Avg?.ToString("0.0") ?? "" }));
+        rows.AddRange(vm.Resolutions.Select(r => new[] { "Hướng giải quyết", r.Label, r.Count.ToString(), r.Count2.ToString(),
+            r.Amount.ToString("0.##"), "" }));
+
+        return File(Csv.ToFileBytes(rows), "text/csv; charset=utf-8",
+            $"thong-ke-phan-hoi-{vm.Days}ngay-{DateTime.Now:yyyyMMdd-HHmm}.csv");
+    }
+
+    async Task<FeedbackStatsVm> BuildStatsAsync(int days)
+    {
         if (days is not (30 or 90 or 365 or 0)) days = 90;
         var from = days == 0 ? new DateTime(2000, 1, 1) : DateTime.Today.AddDays(-days);
         var now = DateTime.Now;
@@ -284,7 +321,7 @@ public class FeedbacksController(AppDbContext db) : Controller
             })
             .OrderByDescending(r => r.Count).ToList();
 
-        return View(vm);
+        return vm;
     }
 
     // ---- hỗ trợ ----
@@ -297,11 +334,14 @@ public class FeedbacksController(AppDbContext db) : Controller
 
     bool CanHandle(Feedback f) => User.IsManager() || f.AssignedToId == User.GetEmployeeId();
 
-    void AddLog(Feedback f, string action, string? note) =>
+    void AddLog(Feedback f, string action, string? note)
+    {
         db.FeedbackLogs.Add(new FeedbackLog
         {
             FeedbackId = f.Id, EmployeeId = User.GetEmployeeId(), Action = action, Note = note, CreatedAt = DateTime.Now,
         });
+        Audit.Log(db, User.GetEmployeeId(), action, "Feedback", f.Id, note);
+    }
 
     IActionResult Back(int id, string? ok = null, string? err = null)
     {

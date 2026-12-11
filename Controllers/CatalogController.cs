@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using QuanNhaLa.Data;
+using QuanNhaLa.Helpers;
 using QuanNhaLa.Models;
 
 namespace QuanNhaLa.Controllers;
@@ -15,6 +16,13 @@ public class CatalogController(AppDbContext db) : Controller
     const string Resolution = "resolution";
 
     static string Normalize(string? kind) => kind is Category or Resolution ? kind : Dish;
+
+    static string EntityOf(string kind) => kind switch
+    {
+        Category => "IssueCategory",
+        Resolution => "ResolutionOption",
+        _ => "Dish",
+    };
 
     public async Task<IActionResult> Index(string kind = Dish)
     {
@@ -59,6 +67,7 @@ public class CatalogController(AppDbContext db) : Controller
             case Resolution: db.ResolutionOptions.Add(new ResolutionOption { Name = name }); break;
             default: db.Dishes.Add(new Dish { Name = name }); break;
         }
+        Audit.Log(db, User.GetEmployeeId(), "Thêm danh mục", EntityOf(kind), 0, name);
         await db.SaveChangesAsync();
 
         TempData["Ok"] = "Đã thêm: " + name;
@@ -78,16 +87,19 @@ public class CatalogController(AppDbContext db) : Controller
             case Category:
                 var c = await db.IssueCategories.FindAsync(id);
                 if (c is null) return NotFound();
+                Audit.Log(db, User.GetEmployeeId(), "Đổi tên danh mục", EntityOf(kind), id, $"{c.Name} → {name}");
                 c.Name = name;
                 break;
             case Resolution:
                 var r = await db.ResolutionOptions.FindAsync(id);
                 if (r is null) return NotFound();
+                Audit.Log(db, User.GetEmployeeId(), "Đổi tên danh mục", EntityOf(kind), id, $"{r.Name} → {name}");
                 r.Name = name;
                 break;
             default:
                 var d = await db.Dishes.FindAsync(id);
                 if (d is null) return NotFound();
+                Audit.Log(db, User.GetEmployeeId(), "Đổi tên danh mục", EntityOf(kind), id, $"{d.Name} → {name}");
                 d.Name = name;
                 break;
         }
@@ -107,16 +119,19 @@ public class CatalogController(AppDbContext db) : Controller
                 var c = await db.IssueCategories.FindAsync(id);
                 if (c is null) return NotFound();
                 c.IsActive = !c.IsActive;
+                Audit.Log(db, User.GetEmployeeId(), c.IsActive ? "Hiện danh mục" : "Ẩn danh mục", EntityOf(kind), id, c.Name);
                 break;
             case Resolution:
                 var r = await db.ResolutionOptions.FindAsync(id);
                 if (r is null) return NotFound();
                 r.IsActive = !r.IsActive;
+                Audit.Log(db, User.GetEmployeeId(), r.IsActive ? "Hiện danh mục" : "Ẩn danh mục", EntityOf(kind), id, r.Name);
                 break;
             default:
                 var d = await db.Dishes.FindAsync(id);
                 if (d is null) return NotFound();
                 d.IsActive = !d.IsActive;
+                Audit.Log(db, User.GetEmployeeId(), d.IsActive ? "Hiện danh mục" : "Ẩn danh mục", EntityOf(kind), id, d.Name);
                 break;
         }
         await db.SaveChangesAsync();

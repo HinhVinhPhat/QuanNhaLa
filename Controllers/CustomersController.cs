@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using QuanNhaLa.Data;
+using QuanNhaLa.Helpers;
 using QuanNhaLa.Models;
 
 namespace QuanNhaLa.Controllers;
@@ -13,25 +14,16 @@ public class CustomersController(AppDbContext db) : Controller
     static readonly Regex PhoneNoise = new(@"[\s.\-()]", RegexOptions.Compiled);
     static readonly Regex PhoneFormat = new(@"^0\d{9,10}$", RegexOptions.Compiled);
 
-    public async Task<IActionResult> Index(string? q, string status = "active", int page = 1)
+    public async Task<IActionResult> Index(string? q, string status = "active", string tier = "all",
+        string sort = "name", int? birthMonth = null, int page = 1)
     {
-        var query = db.Customers.AsQueryable();
-        if (status == "active") query = query.Where(c => c.IsActive);
-        else if (status == "inactive") query = query.Where(c => !c.IsActive);
-
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            q = q.Trim();
-            query = query.Where(c => c.FullName.Contains(q) || c.Phone.Contains(q) ||
-                                     (c.Email != null && c.Email.Contains(q)));
-        }
+        var query = Filter(q, status, tier, birthMonth);
 
         var total = await query.CountAsync();
         var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)PageSize));
         page = Math.Clamp(page, 1, totalPages);
 
-        var items = await query
-            .OrderBy(c => c.FullName)
+        var items = await SortBy(query, sort)
             .Skip((page - 1) * PageSize).Take(PageSize)
             .Select(c => new CustomerListItem
             {
@@ -49,9 +41,233 @@ public class CustomersController(AppDbContext db) : Controller
 
         return View(new CustomerListVm
         {
-            Items = items, Q = q, Status = status, Page = page, TotalPages = totalPages, Total = total,
+            Items = items, Q = q, Status = status, Tier = tier, Sort = sort, BirthMonth = birthMonth,
+            Page = page, TotalPages = totalPages, Total = total,
         });
     }
+
+    /// <summary>Xuất danh sách khách hàng theo đúng bộ lọc đang xem ra CSV (UTF-8, mở được bằng Excel).</summary>
+    public async Task<IActionResult> Export(string? q, string status = "active", string tier = "all",
+        string sort = "name", int? birthMonth = null)
+    {
+        var rows = new List<string[]>
+        {
+            new[] { "Họ tên", "Số điện thoại", "Email", "Giới tính", "Ngày sinh", "Địa chỉ", "Nguồn",
+                    "Hạng", "Số lần ghé", "Tổng chi tiêu", "Ghé gần nhất", "Phụ trách", "Trạng thái" },
+        };
+
+        var items = await SortBy(Filter(q, status, tier, birthMonth), sort)
+            .Select(c => new
+            {
+                c.FullName, c.Phone, c.Email, c.Gender, c.BirthDate, c.Address, c.Source, c.IsActive,
+                Assigned = c.AssignedTo != null ? c.AssignedTo.FullName : null,
+                Visits = c.Visits.Count,
+                Spent = c.Visits.Sum(v => (decimal?)v.Amount) ?? 0,
+                Last = c.Visits.Max(v => (DateTime?)v.VisitDate),
+            })
+            .ToListAsync();
+
+        foreach (var c in items)
+        {
+            rows.Add(new[]
+            {
+                c.FullName, c.Phone, c.Email ?? "", c.Gender ?? "",
+                c.BirthDate?.ToString("dd/MM/yyyy") ?? "",
+                c.Address ?? "", Labels.SourceName(c.Source),
+                CustomerTier.Of(c.Visits, c.Spent),
+                c.Visits.ToString(), c.Spent.ToString("0.##"),
+                c.Last?.ToString("dd/MM/yyyy") ?? "", c.Assigned ?? "",
+                c.IsActive ? "Đang chăm sóc" : "Đã ngừng",
+            });
+        }
+
+        return File(Csv.ToFileBytes(rows), "text/csv; charset=utf-8",
+            $"khach-hang-{DateTime.Now:yyyyMMdd-HHmm}.csv");
+    }
+
+    [HttpGet]
+    public IActionResult Import() => View(new CustomerImportVm());
+
+    [HttpPost]
+    public async Task<IActionResult> Import(IFormFile? file)
+    {
+        if (file is null || file.Length == 0)
+        {
+            ModelState.AddModelError("", "Vui lòng chọn tệp CSV");
+            return View(new CustomerImportVm());
+        }
+        if (!Path.GetExtension(file.FileName).Equals(".csv", StringComparison.OrdinalIgnoreCase))
+        {
+            ModelState.AddModelError("", "Chỉ nhận tệp .csv");
+            return View(new CustomerImportVm());
+        }
+        if (file.Length > 2 * 1024 * 1024)
+        {
+            ModelState.AddModelError("", "Tệp tối đa 2 MB");
+            return View(new CustomerImportVm());
+        }
+
+        List<string[]> rows;
+        using (var reader = new StreamReader(file.OpenReadStream(), System.Text.Encoding.UTF8, detectEncodingFromByteOrderMarks: true))
+            rows = Csv.Parse(reader);
+
+        // Bỏ dòng tiêu đề nếu có.
+        var start = 0;
+        if (rows.Count > 0 && rows[0].Length > 0 &&
+            rows[0][0].Trim().Trim('"').ToLowerInvariant() is "họ tên" or "ho ten" or "tên" or "ten" or "name")
+            start = 1;
+
+        var result = new CustomerImportVm();
+        var toAdd = new List<Customer>();
+        var seenPhones = new HashSet<string>();
+        var maxRows = 500;
+
+        for (var i = start; i < rows.Count; i++)
+        {
+            var line = i + 1;
+            var cells = rows[i].Select(x => x.Trim()).ToArray();
+            if (cells.All(string.IsNullOrEmpty)) continue;
+            if (toAdd.Count >= maxRows)
+            {
+                result.Errors.Add($"Dòng {line}: vượt quá {maxRows} dòng mỗi lần nhập, phần còn lại bị bỏ qua");
+                break;
+            }
+
+            string Cell(int index) => index < cells.Length ? cells[index] : "";
+
+            var name = Cell(0);
+            var phone = PhoneNoise.Replace(Cell(1), "");
+            string? error = null;
+
+            if (string.IsNullOrEmpty(name)) error = "thiếu họ tên";
+            else if (name.Length > 100) error = "họ tên quá 100 ký tự";
+            else if (!PhoneFormat.IsMatch(phone)) error = "số điện thoại không hợp lệ (bắt đầu bằng 0, 10-11 số)";
+            else if (seenPhones.Contains(phone) || await db.Customers.AnyAsync(c => c.Phone == phone))
+                error = "số điện thoại đã có trong danh sách";
+            else if (Cell(2).Length > 0 && !new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(Cell(2)))
+                error = "email không hợp lệ";
+
+            DateOnly? birth = null;
+            if (error is null && Cell(4).Length > 0)
+            {
+                if (!DateTime.TryParseExact(Cell(4), new[] { "dd/MM/yyyy", "d/M/yyyy", "yyyy-MM-dd" },
+                        null, System.Globalization.DateTimeStyles.None, out var birthDate))
+                    error = "ngày sinh phải dạng dd/MM/yyyy";
+                else if (birthDate.Date > DateTime.Today)
+                    error = "ngày sinh không được ở tương lai";
+                else birth = DateOnly.FromDateTime(birthDate);
+            }
+
+            var gender = Cell(3) switch
+            {
+                "" => null,
+                "Nam" or "nam" => "Nam",
+                "Nữ" or "nữ" or "Nu" or "nu" => "Nữ",
+                "Khác" or "khac" => "Khác",
+                _ => null,
+            };
+            if (error is null && Cell(3).Length > 0 && gender is null)
+                error = "giới tính chỉ nhận Nam, Nữ hoặc Khác";
+
+            var source = Labels.Source.FirstOrDefault(x =>
+                x.Value.Equals(Cell(6), StringComparison.OrdinalIgnoreCase) ||
+                x.Key.Equals(Cell(6), StringComparison.OrdinalIgnoreCase)).Key ?? "Other";
+            if (error is null && Cell(6).Length > 0 && !(Labels.Source.ContainsKey(Cell(6)) ||
+                Labels.Source.Values.Any(v => v.Equals(Cell(6), StringComparison.OrdinalIgnoreCase))))
+                error = "nguồn khách không hợp lệ";
+
+            if (error is not null)
+            {
+                result.Skipped++;
+                if (result.Errors.Count < 50) result.Errors.Add($"Dòng {line}: {error}");
+                continue;
+            }
+
+            seenPhones.Add(phone);
+            toAdd.Add(new Customer
+            {
+                FullName = name,
+                Phone = phone,
+                Email = Cell(2).Length > 0 ? Cell(2) : null,
+                Gender = gender,
+                BirthDate = birth,
+                Address = Cell(5).Length > 0 ? Cell(5) : null,
+                Source = source,
+                Preferences = Cell(7).Length > 0 ? Cell(7) : null,
+                Allergies = Cell(8).Length > 0 ? Cell(8) : null,
+                Notes = Cell(9).Length > 0 ? Cell(9) : null,
+                CreatedAt = DateTime.Now,
+            });
+        }
+
+        if (toAdd.Count > 0)
+        {
+            db.Customers.AddRange(toAdd);
+            Audit.Log(db, User.GetEmployeeId(), "Nhập CSV", "Customer", 0,
+                $"Thêm {toAdd.Count} khách từ tệp {file.FileName}, bỏ qua {result.Skipped} dòng lỗi");
+            await db.SaveChangesAsync();
+        }
+
+        result.Imported = toAdd.Count;
+        if (result.Imported > 0) TempData["Ok"] = $"Đã nhập {result.Imported} khách hàng";
+        return View(result);
+    }
+
+    /// <summary>Tệp CSV mẫu để người dùng điền rồi nhập lại.</summary>
+    [HttpGet]
+    public IActionResult Template()
+    {
+        var rows = new List<string[]>
+        {
+            new[] { "Họ tên", "Số điện thoại", "Email", "Giới tính", "Ngày sinh", "Địa chỉ", "Nguồn",
+                    "Sở thích", "Dị ứng", "Ghi chú" },
+            new[] { "Nguyễn Văn Mẫu", "0901234567", "mau@example.com", "Nam", "15/08/1990",
+                    "12 Lê Lợi, Q.1", "Facebook", "Bàn gần cửa sổ", "", "Khách quen buổi tối" },
+        };
+        return File(Csv.ToFileBytes(rows), "text/csv; charset=utf-8", "mau-nhap-khach-hang.csv");
+    }
+
+    // ---- truy vấn dùng chung cho danh sách và xuất CSV ----
+
+    IQueryable<Customer> Filter(string? q, string status, string tier, int? birthMonth)
+    {
+        var query = db.Customers.AsQueryable();
+        if (status == "active") query = query.Where(c => c.IsActive);
+        else if (status == "inactive") query = query.Where(c => !c.IsActive);
+
+        if (!string.IsNullOrWhiteSpace(q))
+        {
+            q = q.Trim();
+            query = query.Where(c => c.FullName.Contains(q) || c.Phone.Contains(q) ||
+                                     (c.Email != null && c.Email.Contains(q)));
+        }
+
+        query = tier switch
+        {
+            "vip" => query.Where(c => c.Visits.Count >= CustomerTier.VipVisits ||
+                                      c.Visits.Sum(v => (decimal?)v.Amount) >= CustomerTier.VipSpent),
+            "loyal" => query.Where(c => c.Visits.Count >= CustomerTier.LoyalVisits &&
+                                        c.Visits.Count < CustomerTier.VipVisits &&
+                                        c.Visits.Sum(v => (decimal?)v.Amount) < CustomerTier.VipSpent),
+            "new" => query.Where(c => c.Visits.Count < CustomerTier.LoyalVisits &&
+                                      c.Visits.Sum(v => (decimal?)v.Amount) < CustomerTier.VipSpent),
+            _ => query,
+        };
+
+        if (birthMonth is >= 1 and <= 12)
+            query = query.Where(c => c.BirthDate != null && c.BirthDate.Value.Month == birthMonth);
+
+        return query;
+    }
+
+    static IQueryable<Customer> SortBy(IQueryable<Customer> query, string sort) => sort switch
+    {
+        "spent" => query.OrderByDescending(c => c.Visits.Sum(v => (decimal?)v.Amount) ?? 0).ThenBy(c => c.FullName),
+        "visits" => query.OrderByDescending(c => c.Visits.Count).ThenBy(c => c.FullName),
+        "lastvisit" => query.OrderByDescending(c => c.Visits.Max(v => (DateTime?)v.VisitDate)).ThenBy(c => c.FullName),
+        "newest" => query.OrderByDescending(c => c.CreatedAt),
+        _ => query.OrderBy(c => c.FullName),
+    };
 
     public async Task<IActionResult> Details(int id)
     {
@@ -71,6 +287,9 @@ public class CustomersController(AppDbContext db) : Controller
                 .OrderByDescending(t => t.DueDate).Take(30).ToListAsync(),
             Feedbacks = await db.Feedbacks.Where(f => f.CustomerId == id)
                 .OrderByDescending(f => f.CreatedAt).Take(30).ToListAsync(),
+            Audits = await db.AuditLogs.Include(a => a.Employee)
+                .Where(a => a.Entity == "Customer" && a.EntityId == id)
+                .OrderByDescending(a => a.CreatedAt).Take(30).ToListAsync(),
         });
     }
 
@@ -94,6 +313,9 @@ public class CustomersController(AppDbContext db) : Controller
         var c = new Customer { CreatedAt = DateTime.Now };
         Apply(c, f);
         db.Customers.Add(c);
+        await db.SaveChangesAsync();
+
+        Audit.Log(db, User.GetEmployeeId(), "Thêm khách", "Customer", c.Id, $"{c.FullName} · {c.Phone}");
         await db.SaveChangesAsync();
 
         TempData["Ok"] = "Đã thêm khách hàng";
@@ -129,6 +351,7 @@ public class CustomersController(AppDbContext db) : Controller
         }
 
         Apply(c, f);
+        Audit.Log(db, User.GetEmployeeId(), "Sửa khách", "Customer", id, $"{c.FullName} · {c.Phone}");
         await db.SaveChangesAsync();
         TempData["Ok"] = "Đã cập nhật thông tin khách hàng";
         return RedirectToAction(nameof(Details), new { id });
@@ -154,6 +377,7 @@ public class CustomersController(AppDbContext db) : Controller
                 t.CompletedAt = DateTime.Now;
             }
         }
+        Audit.Log(db, User.GetEmployeeId(), c.IsActive ? "Kích hoạt khách" : "Ngừng chăm sóc", "Customer", id, c.FullName);
         await db.SaveChangesAsync();
         TempData["Ok"] = c.IsActive ? "Đã kích hoạt lại khách hàng" : "Đã ngừng chăm sóc khách hàng";
         return RedirectToAction(nameof(Details), new { id });
@@ -195,6 +419,9 @@ public class CustomersController(AppDbContext db) : Controller
             t.CompletedAt = DateTime.Now;
         }
 
+        await db.SaveChangesAsync();
+        Audit.Log(db, User.GetEmployeeId(), "Ghi lượt ghé", "Customer", customerId,
+            $"{Fmt.Money(amount)} · {partySize} khách · {when:dd/MM/yyyy HH:mm}");
         await db.SaveChangesAsync();
         TempData["Ok"] = "Đã ghi nhận lượt ghé quán";
         return RedirectToAction(nameof(Details), new { id = customerId });

@@ -1,0 +1,64 @@
+@model List<AuditLog>
+@{
+    ViewData["Title"] = "Nhật ký thay đổi";
+    var q = ViewBag.Q as string;
+    var entity = ViewBag.Entity as string ?? "all";
+    var entities = ViewBag.Entities as List<string> ?? new List<string>();
+    var entityName = (string e) => e switch
+    {
+        "Customer" => "Khách hàng",
+        "CareTask" => "Việc chăm sóc",
+        "Feedback" => "Phản hồi",
+        "Employee" => "Nhân viên",
+        "Dish" => "Món ăn",
+        "IssueCategory" => "Nhóm vấn đề",
+        "ResolutionOption" => "Hướng giải quyết",
+        _ => e,
+    };
+}
+<div class="mb-3">
+    <h1 class="h4 mb-1">Nhật ký thay đổi</h1>
+    <p class="text-muted small mb-0">Ai đã làm gì, trên bản ghi nào. Chỉ thêm, không sửa hay xóa. Hiển thị 200 hoạt động gần nhất.</p>
+</div>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-5"><input name="q" value="@q" class="form-control" placeholder="Tìm theo hành động, ghi chú hoặc tên nhân viên" /></div>
+    <div class="col-md-3">
+        <select name="entity" class="form-select">
+            <option value="all" selected="@(entity == "all")">Mọi loại dữ liệu</option>
+            @foreach (var e in entities)
+            {
+                <option value="@e" selected="@(entity == e)">@entityName(e)</option>
+            }
+        </select>
+    </div>
+    <div class="col-md-4 d-flex gap-2">
+        <button class="btn btn-outline-primary" type="submit"><i class="bi bi-search"></i> Tìm</button>
+        <a class="btn btn-link" asp-action="Index">Xóa lọc</a>
+    </div>
+</form>
+
+@if (Model.Count == 0)
+{
+    <div class="card"><div class="card-body text-center text-muted py-5">Chưa có hoạt động nào khớp bộ lọc.</div></div>
+}
+else
+{
+    <div class="card"><div class="table-responsive"><table class="table table-sm table-hover mb-0">
+        <thead class="table-light"><tr>
+            <th style="width:150px">Thời điểm</th><th>Nhân viên</th><th>Hành động</th><th>Dữ liệu</th><th>Ghi chú</th>
+        </tr></thead>
+        <tbody>
+        @foreach (var a in Model)
+        {
+            <tr>
+                <td class="text-nowrap small">@Fmt.DateTimeText(a.CreatedAt)</td>
+                <td>@(a.Employee?.FullName ?? "Hệ thống")</td>
+                <td><span class="badge text-bg-light border">@a.Action</span></td>
+                <td class="small text-muted">@entityName(a.Entity) @(a.EntityId > 0 ? "#" + a.EntityId : "")</td>
+                <td class="small text-prewrap">@a.Note</td>
+            </tr>
+        }
+        </tbody>
+    </table></div></div>
+}

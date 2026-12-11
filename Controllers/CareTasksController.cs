@@ -67,11 +67,15 @@ public class CareTasksController(AppDbContext db, CareTaskGenerator generator) :
             return View(f);
         }
 
-        db.CareTasks.Add(new CareTask
+        var task = new CareTask
         {
             CustomerId = f.CustomerId, Type = f.Type, Content = f.Content.Trim(),
             DueDate = f.DueDate!.Value.Date, AssignedToId = f.AssignedToId,
-        });
+        };
+        db.CareTasks.Add(task);
+        await db.SaveChangesAsync();
+        Audit.Log(db, User.GetEmployeeId(), "Thêm việc chăm sóc", "CareTask", task.Id,
+            $"{Labels.CareTypeName(task.Type)} · khách #{task.CustomerId} · hạn {task.DueDate:dd/MM/yyyy}");
         await db.SaveChangesAsync();
         TempData["Ok"] = "Đã thêm việc chăm sóc";
         return RedirectToAction(nameof(Index), new { tab = "upcoming" });
@@ -116,6 +120,9 @@ public class CareTasksController(AppDbContext db, CareTaskGenerator generator) :
             task.Status = newStatus;
             task.Result = result;
             task.CompletedAt = DateTime.Now;
+            Audit.Log(db, User.GetEmployeeId(),
+                newStatus == CareStatus.Done ? "Hoàn thành việc" : "Hủy việc",
+                "CareTask", task.Id, result);
             await db.SaveChangesAsync();
             TempData["Ok"] = okMsg;
         }

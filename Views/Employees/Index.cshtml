@@ -10,7 +10,10 @@
     @foreach (var e in Model)
     {
         <tr>
-            <td>@e.FullName</td>
+            <td>
+                <a asp-action="Edit" asp-route-id="@e.Id" class="fw-semibold">@e.FullName</a>
+                @if (e.MustChangePassword) { <span class="badge text-bg-warning ms-1">Phải đổi mật khẩu</span> }
+            </td>
             <td>@e.Username</td>
             <td>@Labels.RoleName(e.Role)</td>
             <td><span class="badge @(e.IsActive ? "text-bg-success" : "text-bg-secondary")">@(e.IsActive ? "Đang làm" : "Đã khóa")</span></td>

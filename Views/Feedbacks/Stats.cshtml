@@ -6,9 +6,14 @@
     var maxDish = Model.Dishes.Count == 0 ? 1 : Math.Max(1, Model.Dishes.Max(r => r.Count));
     var known = Model.SatisfiedYes + Model.SatisfiedNo;
 }
-<div class="mb-3">
-    <a asp-action="Index" class="small"><i class="bi bi-arrow-left"></i> Danh sách phản hồi</a>
-    <h1 class="h4 mt-1">Thống kê phản hồi và khiếu nại</h1>
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+        <a asp-action="Index" class="small"><i class="bi bi-arrow-left"></i> Danh sách phản hồi</a>
+        <h1 class="h4 mt-1 mb-0">Thống kê phản hồi và khiếu nại</h1>
+    </div>
+    <a class="btn btn-outline-secondary" asp-action="StatsExport" asp-route-days="@Model.Days">
+        <i class="bi bi-download"></i> Xuất CSV
+    </a>
 </div>
 
 <ul class="nav nav-pills mb-3">
