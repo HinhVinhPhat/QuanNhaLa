@@ -6,6 +6,8 @@ using Microsoft.AspNetCore.Mvc.Authorization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using QuanNhaLa.Data;
+using QuanNhaLa.Helpers;
+using QuanNhaLa.Models;
 using QuanNhaLa.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -30,6 +32,11 @@ builder.Services
         options.SlidingExpiration = true;
         options.Cookie.HttpOnly = true;
         options.Cookie.SameSite = SameSiteMode.Lax;
+        // Khi chạy HTTPS thật (production, Docker) cookie chỉ đi qua kết nối bảo mật;
+        // ở Development giữ SameAsRequest để chạy được http://localhost.
+        options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
+            ? CookieSecurePolicy.SameAsRequest
+            : CookieSecurePolicy.Always;
 
         // Nhân viên bị khóa tài khoản thì bị đăng xuất ngay ở request kế tiếp.
         options.Events.OnValidatePrincipal = async context =>
@@ -47,6 +54,7 @@ builder.Services
 
 builder.Services.AddScoped<CareTaskGenerator>();
 builder.Services.AddHostedService<CareJobService>();
+builder.Services.AddSingleton<LoginThrottle>();
 
 var app = builder.Build();
 
@@ -60,6 +68,25 @@ app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRouting();
 app.UseAuthentication();
+
+// Tài khoản mới / vừa được đặt lại mật khẩu phải đổi mật khẩu trước khi dùng tiếp.
+app.Use(async (context, next) =>
+{
+    if (context.User.Identity?.IsAuthenticated == true &&
+        context.User.HasClaim(AccountClaims.MustChangePassword, "1"))
+    {
+        var path = context.Request.Path;
+        if (!path.StartsWithSegments("/Account/ChangePassword") &&
+            !path.StartsWithSegments("/Account/Logout") &&
+            !path.StartsWithSegments("/Account/AccessDenied"))
+        {
+            context.Response.Redirect("/Account/ChangePassword?forced=1");
+            return;
+        }
+    }
+    await next();
+});
+
 app.UseAuthorization();
 
 app.MapControllerRoute(

@@ -31,9 +31,10 @@ public class EmployeesController(AppDbContext db) : Controller
         {
             Username = f.Username, FullName = f.FullName.Trim(), Role = f.Role,
             PasswordHash = PasswordHelper.Hash(f.Password),
+            MustChangePassword = true,
         });
         await db.SaveChangesAsync();
-        TempData["Ok"] = "Đã thêm nhân viên";
+        TempData["Ok"] = "Đã thêm nhân viên. Nhân viên sẽ phải đổi mật khẩu ở lần đăng nhập đầu.";
         return RedirectToAction(nameof(Index));
     }
 
@@ -67,8 +68,9 @@ public class EmployeesController(AppDbContext db) : Controller
         }
 
         e.PasswordHash = PasswordHelper.Hash(newPassword);
+        e.MustChangePassword = true;
         await db.SaveChangesAsync();
-        TempData["Ok"] = "Đã đặt lại mật khẩu cho " + e.FullName;
+        TempData["Ok"] = "Đã đặt lại mật khẩu cho " + e.FullName + ". Nhân viên sẽ phải đổi mật khẩu khi đăng nhập.";
         return RedirectToAction(nameof(Index));
     }
 }

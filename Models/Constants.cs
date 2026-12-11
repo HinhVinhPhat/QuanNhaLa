@@ -6,6 +6,12 @@ public static class Roles
     public const string Staff = "Staff";
 }
 
+/// <summary>Tên claim riêng dùng chung giữa lúc đăng nhập và middleware.</summary>
+public static class AccountClaims
+{
+    public const string MustChangePassword = "must_change_password";
+}
+
 public static class CareStatus
 {
     public const string Pending = "Pending";
