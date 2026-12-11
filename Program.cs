@@ -32,11 +32,13 @@ builder.Services
         options.SlidingExpiration = true;
         options.Cookie.HttpOnly = true;
         options.Cookie.SameSite = SameSiteMode.Lax;
-        // Khi chạy HTTPS thật (production, Docker) cookie chỉ đi qua kết nối bảo mật;
-        // ở Development giữ SameAsRequest để chạy được http://localhost.
-        options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
-            ? CookieSecurePolicy.SameAsRequest
-            : CookieSecurePolicy.Always;
+        // Mặc định production bắt cookie chỉ đi qua HTTPS; khi chạy sau proxy HTTP
+        // (ví dụ Docker Compose trên máy nội bộ) đặt Security:SecureCookie=false.
+        var secureCookie = builder.Configuration.GetValue<bool?>("Security:SecureCookie")
+            ?? !builder.Environment.IsDevelopment();
+        options.Cookie.SecurePolicy = secureCookie
+            ? CookieSecurePolicy.Always
+            : CookieSecurePolicy.SameAsRequest;
 
         // Nhân viên bị khóa tài khoản thì bị đăng xuất ngay ở request kế tiếp.
         options.Events.OnValidatePrincipal = async context =>
