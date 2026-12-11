@@ -33,6 +33,16 @@ public static class Fmt
     public static string DateTimeText(DateTime? d) => d?.ToString("dd/MM/yyyy HH:mm") ?? "—";
 }
 
+public static class Stars
+{
+    /// <summary>Số sao để hiển thị: ★★★★☆. Chưa chấm thì trả về dấu gạch.</summary>
+    public static string Of(int? rating)
+    {
+        if (rating is not (>= 1 and <= 5)) return "—";
+        return new string('★', rating.Value) + new string('☆', 5 - rating.Value);
+    }
+}
+
 public static class BirthdayHelper
 {
     /// <summary>Ngày sinh nhật sắp tới (từ hôm nay trở đi). Người sinh 29/2 mừng vào 28/2 ở năm thường.</summary>

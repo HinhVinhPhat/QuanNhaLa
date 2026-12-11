@@ -30,11 +30,12 @@ public class FeedbacksController(AppDbContext db) : Controller
             "overdue" => query.Where(f => (f.Status == FeedbackStatus.New || f.Status == FeedbackStatus.Processing) && f.DueDate < now),
             "mine" => query.Where(f => f.AssignedToId == me &&
                                        (f.Status == FeedbackStatus.New || f.Status == FeedbackStatus.Processing)),
+            "review" => query.Where(f => f.Type == FeedbackTypes.Praise),
             "done" => query.Where(f => f.Status == FeedbackStatus.Resolved || f.Status == FeedbackStatus.Closed),
             "all" => query,
             _ => query.Where(f => f.Status == FeedbackStatus.New || f.Status == FeedbackStatus.Processing),
         };
-        if (filter is not ("overdue" or "mine" or "done" or "all")) filter = "open";
+        if (filter is not ("overdue" or "mine" or "done" or "all" or "review")) filter = "open";
 
         if (!string.IsNullOrWhiteSpace(q))
         {

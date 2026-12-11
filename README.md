@@ -11,6 +11,7 @@ Web ASP.NET Core MVC (.NET 10) + SQL Server (EF Core) cho một quán ăn.
   Tự sinh việc **chúc mừng sinh nhật** (trước 7 ngày) và **hỏi thăm khách quá 45 ngày chưa quay lại**
   (chạy lúc khởi động, mỗi 6 giờ, hoặc quản lý bấm "Sinh việc tự động"; không sinh trùng).
 - **Phản hồi/khiếu nại**: ghi nhận kèm **món liên quan** và **nhóm vấn đề** (chất lượng món, phục vụ chậm, thái độ, vệ sinh...).
+  Có tab **Đánh giá** riêng cho các phản hồi khen ngợi, hiển thị **số sao 1–5** (chấm bằng nút sao khi ghi nhận).
   Luồng: tiếp nhận → phân công → đang xử lý → đã giải quyết → đóng, có lịch sử từng bước.
   Khi giải quyết bắt buộc chọn **hướng giải quyết** (danh sách do quản lý tự thêm/sửa, mặc định có xin lỗi, tặng món, đổi món, voucher, hoàn tiền, nhắc nhở nhân viên...),
   ghi giá trị đền bù và khách có hài lòng không. Khiếu nại hạn 24 giờ, loại khác 3 ngày; cảnh báo quá hạn.

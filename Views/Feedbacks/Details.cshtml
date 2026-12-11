@@ -19,7 +19,7 @@
         <div class="card mb-3"><div class="card-body">
             <div class="small text-muted mb-2">
                 @Labels.ChannelName(f.Channel) · tiếp nhận @Fmt.DateTimeText(f.CreatedAt)
-                @if (f.Rating is int r) { <text> · điểm @r/5</text> }
+                @if (f.Rating is int r) { <text> · <span class="text-warning">@Stars.Of(r)</span> <span class="text-muted">(@r/5)</span></text> }
             </div>
             <p class="text-prewrap mb-0">@f.Content</p>
         </div></div>

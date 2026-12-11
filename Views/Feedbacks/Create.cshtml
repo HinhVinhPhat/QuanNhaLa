@@ -49,9 +49,20 @@
                 <textarea asp-for="Content" class="form-control" rows="4"></textarea>
                 <span asp-validation-for="Content" class="text-danger small"></span>
             </div>
-            <div class="col-md-3">
-                <label class="form-label">Điểm hài lòng (1-5)</label>
-                <input asp-for="Rating" type="number" min="1" max="5" class="form-control" />
+            <div class="col-md-4">
+                <label class="form-label d-block">Điểm hài lòng</label>
+                <div class="d-flex gap-1 align-items-center" id="ratingStars">
+                    @for (var s = 1; s <= 5; s++)
+                    {
+                        var sid = "rating-" + s;
+                        <input type="radio" class="btn-check" asp-for="Rating" value="@s" id="@sid" autocomplete="off" />
+                        <label class="btn btn-outline-warning px-2 py-1" for="@sid" title="@s sao">
+                            <i class="bi bi-star-fill"></i><span class="visually-hidden">@s sao</span>
+                        </label>
+                    }
+                    <span class="text-muted small ms-1" id="ratingText"></span>
+                </div>
+                <div class="form-text">Chọn 1–5 sao. Đánh giá (khen ngợi) thường 4–5 sao, khiếu nại có thể 1–2 sao.</div>
                 <span asp-validation-for="Rating" class="text-danger small"></span>
             </div>
         </div>
@@ -62,3 +73,28 @@
         </div>
     </form>
 </div></div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const type = document.getElementById('Type');
+            const text = document.getElementById('ratingText');
+            const radios = document.querySelectorAll('#ratingStars input[type=radio]');
+
+            function updateText() {
+                const checked = document.querySelector('#ratingStars input[type=radio]:checked');
+                text.textContent = checked ? checked.value + '/5' : '';
+            }
+            radios.forEach(r => r.addEventListener('change', updateText));
+            updateText();
+
+            // Đánh giá (khen ngợi) mặc định 5 sao cho đỡ phải bấm.
+            type?.addEventListener('change', function () {
+                if (this.value === 'Praise' && !document.querySelector('#ratingStars input[type=radio]:checked')) {
+                    document.getElementById('rating-5').checked = true;
+                    updateText();
+                }
+            });
+        })();
+    </script>
+}

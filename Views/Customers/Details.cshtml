@@ -150,7 +150,9 @@
                     {
                         <a class="list-group-item list-group-item-action" asp-controller="Feedbacks" asp-action="Details" asp-route-id="@f.Id">
                             <div class="d-flex justify-content-between">
-                                <span><span class="badge @Labels.Badge(f.Type)">@Labels.FeedbackTypeName(f.Type)</span> @Fmt.Date(f.CreatedAt)</span>
+                                <span><span class="badge @Labels.Badge(f.Type)">@Labels.FeedbackTypeName(f.Type)</span> @Fmt.Date(f.CreatedAt)
+                                    @if (f.Rating is not null) { <span class="text-warning ms-1">@Stars.Of(f.Rating)</span> }
+                                </span>
                                 <span class="badge @Labels.Badge(f.Status)">@Labels.StatusName(f.Status)</span>
                             </div>
                             <div class="small mt-1">@f.Content</div>
