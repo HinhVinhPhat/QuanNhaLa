@@ -11,6 +11,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<CareTask> CareTasks => Set<CareTask>();
     public DbSet<Feedback> Feedbacks => Set<Feedback>();
     public DbSet<FeedbackLog> FeedbackLogs => Set<FeedbackLog>();
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<Dish> Dishes => Set<Dish>();
     public DbSet<IssueCategory> IssueCategories => Set<IssueCategory>();
     public DbSet<ResolutionOption> ResolutionOptions => Set<ResolutionOption>();
@@ -111,6 +112,17 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.Note).HasMaxLength(1000);
             e.HasOne(x => x.Feedback).WithMany(f => f.Logs).HasForeignKey(x => x.FeedbackId)
                 .OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.Employee).WithMany().HasForeignKey(x => x.EmployeeId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        b.Entity<AuditLog>(e =>
+        {
+            e.Property(x => x.Action).HasMaxLength(50).IsRequired();
+            e.Property(x => x.Entity).HasMaxLength(30).IsRequired();
+            e.Property(x => x.Note).HasMaxLength(1000);
+            e.HasIndex(x => new { x.Entity, x.EntityId });
+            e.HasIndex(x => x.CreatedAt);
             e.HasOne(x => x.Employee).WithMany().HasForeignKey(x => x.EmployeeId)
                 .OnDelete(DeleteBehavior.Restrict);
         });

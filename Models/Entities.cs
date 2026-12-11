@@ -8,6 +8,22 @@ public class Employee
     public string FullName { get; set; } = "";
     public string Role { get; set; } = Roles.Staff;
     public bool IsActive { get; set; } = true;
+
+    /// <summary>Bắt đổi mật khẩu ở lần đăng nhập kế tiếp (tài khoản mới hoặc vừa được đặt lại mật khẩu).</summary>
+    public bool MustChangePassword { get; set; }
+}
+
+/// <summary>Nhật ký thay đổi dữ liệu: ai làm gì, trên bản ghi nào, khi nào.</summary>
+public class AuditLog
+{
+    public int Id { get; set; }
+    public int? EmployeeId { get; set; }
+    public Employee? Employee { get; set; }
+    public string Action { get; set; } = "";
+    public string Entity { get; set; } = "";
+    public int EntityId { get; set; }
+    public string? Note { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.Now;
 }
 
 public class Customer

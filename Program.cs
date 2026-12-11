@@ -66,12 +66,22 @@ app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}");
 
-// Tạo CSDL nếu chưa có và nạp dữ liệu mẫu (trước khi job nền chạy).
+// Áp dụng migration còn thiếu rồi nạp dữ liệu mẫu (trước khi job nền chạy).
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    db.Database.EnsureCreated();
-    SchemaCheck.EnsureUpToDate(db);
+    try
+    {
+        db.Database.Migrate();
+    }
+    catch (Exception ex)
+    {
+        throw new InvalidOperationException(
+            $"Không nâng cấp được CSDL \"{db.Database.GetDbConnection().Database}\". " +
+            "Nếu CSDL này được tạo bởi bản cũ (EnsureCreated) thì hãy xóa nó (SSMS: chuột phải → Delete) rồi chạy lại ứng dụng.",
+            ex);
+    }
+
     DbSeeder.Seed(db, app.Configuration.GetValue<bool>("SeedSampleData"));
 }
 
