@@ -333,3 +333,54 @@ public class NotificationBellVm
     public int Unread { get; set; }
     public List<Notification> Items { get; set; } = new();
 }
+
+// ---- Báo cáo doanh thu ----
+
+public class ReportVm
+{
+    public DateTime From { get; set; }
+    public DateTime To { get; set; }
+    /// <summary>day hoặc month.</summary>
+    public string GroupBy { get; set; } = "day";
+
+    public decimal Revenue { get; set; }
+    public decimal PrevRevenue { get; set; }
+    public int Visits { get; set; }
+    public int PrevVisits { get; set; }
+    public int UniqueCustomers { get; set; }
+    public int PrevUniqueCustomers { get; set; }
+    public decimal AvgBill => Visits == 0 ? 0 : Revenue / Visits;
+    public decimal PrevAvgBill => PrevVisits == 0 ? 0 : PrevRevenue / PrevVisits;
+
+    public int NewCustomers { get; set; }
+
+    public List<ReportPoint> Series { get; set; } = new();
+    public List<ReportRow> TopCustomers { get; set; } = new();
+    public List<ReportRow> BySource { get; set; } = new();
+    public List<ReportRow> ByTier { get; set; } = new();
+    public List<ReportRow> ByStaff { get; set; } = new();
+
+    /// <summary>Phần trăm thay đổi so với kỳ trước; null khi kỳ trước bằng 0.</summary>
+    public decimal? RevenueChange => PrevRevenue == 0 ? null : (Revenue - PrevRevenue) / PrevRevenue * 100;
+    public decimal? VisitChange => PrevVisits == 0 ? null : (Visits - PrevVisits) * 100m / PrevVisits;
+    public decimal? CustomerChange => PrevUniqueCustomers == 0 ? null : (UniqueCustomers - PrevUniqueCustomers) * 100m / PrevUniqueCustomers;
+
+    public decimal MaxRevenue => Series.Count == 0 ? 0 : Series.Max(p => Math.Max(p.Revenue, p.PrevRevenue));
+}
+
+public class ReportPoint
+{
+    public string Label { get; set; } = "";
+    public decimal Revenue { get; set; }
+    public decimal PrevRevenue { get; set; }
+    public int Visits { get; set; }
+}
+
+public class ReportRow
+{
+    public string Label { get; set; } = "";
+    public string? Sub { get; set; }
+    public int Count { get; set; }
+    public decimal Amount { get; set; }
+    public decimal Share { get; set; }
+}
