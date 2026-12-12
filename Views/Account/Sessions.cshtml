@@ -1,0 +1,74 @@
+@model List<LoginSession>
+@{
+    ViewData["Title"] = "Phiên đăng nhập";
+    var currentKey = ViewBag.CurrentKey as string;
+    var isManager = ViewBag.IsManager as bool? == true;
+    var meId = ViewBag.MeId as int? ?? 0;
+    string Short(string? ua) => string.IsNullOrWhiteSpace(ua) ? "Không rõ thiết bị"
+        : ua.Length <= 70 ? ua : ua[..70] + "…";
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h1 class="h4 mb-0">Phiên đăng nhập</h1>
+        <p class="text-muted small mb-0">
+            @(isManager ? "Quản lý xem được phiên của mọi nhân viên và thu hồi khi cần." : "Các thiết bị đang đăng nhập tài khoản của bạn.")
+        </p>
+    </div>
+    <form asp-action="RevokeOtherSessions" method="post"
+          onsubmit="return confirm('Thu hồi tất cả phiên khác, chỉ giữ thiết bị này?')">
+        <button class="btn btn-outline-danger" type="submit"><i class="bi bi-box-arrow-right"></i> Thu hồi phiên khác</button>
+    </form>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="card"><div class="card-body text-center text-muted py-5">Chưa có phiên đăng nhập nào.</div></div>
+}
+else
+{
+    <div class="card"><div class="table-responsive"><table class="table table-hover align-middle mb-0">
+        <thead class="table-light"><tr>
+            <th>Nhân viên</th><th>Thiết bị</th><th>IP</th><th>Đăng nhập</th><th>Hoạt động</th><th>Trạng thái</th><th class="text-end">Thao tác</th>
+        </tr></thead>
+        <tbody>
+        @foreach (var s in Model)
+        {
+            var isCurrent = s.Key == currentKey;
+            <tr class="@(isCurrent ? "table-success" : "")">
+                <td>
+                    <div class="fw-semibold">@(s.Employee?.FullName ?? $"#{s.EmployeeId}")</div>
+                    <div class="small text-muted">@s.Employee?.Username</div>
+                </td>
+                <td class="small" style="max-width:280px">@Short(s.UserAgent)</td>
+                <td class="small font-monospace">@(s.Ip ?? "—")</td>
+                <td class="small text-nowrap">@Fmt.DateTimeText(s.CreatedAt)</td>
+                <td class="small text-nowrap">@Fmt.DateTimeText(s.LastSeenAt)</td>
+                <td>
+                    @if (isCurrent)
+                    {
+                        <span class="badge text-bg-success">Thiết bị này</span>
+                    }
+                    else if (s.RevokedAt is not null)
+                    {
+                        <span class="badge text-bg-secondary">Đã thu hồi</span>
+                        <div class="small text-muted">@Fmt.DateTimeText(s.RevokedAt)</div>
+                    }
+                    else
+                    {
+                        <span class="badge text-bg-primary">Đang mở</span>
+                    }
+                </td>
+                <td class="text-end">
+                    @if (s.RevokedAt is null && !isCurrent && (s.EmployeeId == meId || isManager))
+                    {
+                        <form asp-action="RevokeSession" asp-route-id="@s.Id" method="post"
+                              onsubmit="return confirm('Thu hồi phiên này? Thiết bị đó sẽ bị đăng xuất.')">
+                            <button class="btn btn-outline-danger btn-sm" type="submit">Thu hồi</button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table></div></div>
+}

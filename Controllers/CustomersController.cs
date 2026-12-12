@@ -357,8 +357,26 @@ public class CustomersController(AppDbContext db) : Controller
             return View(f);
         }
 
+        var beforeStaff = c.AssignedToId is int oldStaff
+            ? await db.Employees.Where(e => e.Id == oldStaff).Select(e => e.FullName).FirstOrDefaultAsync()
+            : null;
+        var afterStaff = f.AssignedToId is int newStaff
+            ? await db.Employees.Where(e => e.Id == newStaff).Select(e => e.FullName).FirstOrDefaultAsync()
+            : null;
+        var diff = Audit.Diff(
+            ("Họ tên", c.FullName, f.FullName.Trim()),
+            ("Số điện thoại", c.Phone, f.Phone),
+            ("Email", c.Email, f.Email?.Trim()),
+            ("Giới tính", Labels.GenderName(c.Gender), Labels.GenderName(f.Gender)),
+            ("Ngày sinh", c.BirthDate, f.BirthDate),
+            ("Địa chỉ", c.Address, f.Address?.Trim()),
+            ("Nguồn khách", Labels.SourceName(c.Source), Labels.SourceName(f.Source)),
+            ("Sở thích", c.Preferences, f.Preferences?.Trim()),
+            ("Dị ứng", c.Allergies, f.Allergies?.Trim()),
+            ("Ghi chú", c.Notes, f.Notes?.Trim()),
+            ("Nhân viên phụ trách", beforeStaff ?? "Chưa phân công", afterStaff ?? "Chưa phân công"));
         Apply(c, f);
-        Audit.Log(db, User.GetEmployeeId(), "Sửa khách", "Customer", id, $"{c.FullName} · {c.Phone}");
+        Audit.Log(db, User.GetEmployeeId(), "Sửa khách", "Customer", id, diff ?? "Không đổi gì");
         await db.SaveChangesAsync();
         TempData["Ok"] = "Đã cập nhật thông tin khách hàng";
         return RedirectToAction(nameof(Details), new { id });

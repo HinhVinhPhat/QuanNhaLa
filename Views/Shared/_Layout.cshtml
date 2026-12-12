@@ -51,6 +51,13 @@
                     </a>
                     <ul class="dropdown-menu dropdown-menu-end">
                         <li><a class="dropdown-item" asp-controller="Account" asp-action="ChangePassword"><i class="bi bi-key"></i> Đổi mật khẩu</a></li>
+                        <li><a class="dropdown-item" asp-controller="Account" asp-action="Sessions"><i class="bi bi-laptop"></i> Phiên đăng nhập</a></li>
+                        @if (User.IsManager())
+                        {
+                            <li><a class="dropdown-item" asp-controller="Account" asp-action="TwoFactorSetup"><i class="bi bi-shield-lock"></i> Xác thực hai lớp</a></li>
+                            <li><a class="dropdown-item" asp-controller="Recycle" asp-action="Index"><i class="bi bi-arrow-counterclockwise"></i> Khôi phục dữ liệu</a></li>
+                        }
+                        <li><hr class="dropdown-divider" /></li>
                         <li>
                             <form asp-controller="Account" asp-action="Logout" method="post">
                                 <button type="submit" class="dropdown-item"><i class="bi bi-box-arrow-right"></i> Đăng xuất</button>

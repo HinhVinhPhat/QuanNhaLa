@@ -34,6 +34,22 @@ public class ChangePasswordVm
     public string Confirm { get; set; } = "";
 }
 
+public class TwoFactorLoginVm
+{
+    [Required(ErrorMessage = "Vui lòng nhập mã xác thực")]
+    [StringLength(20, ErrorMessage = "Mã xác thực không hợp lệ")]
+    public string Code { get; set; } = "";
+
+    public string? ReturnUrl { get; set; }
+}
+
+public class TwoFactorSetupVm
+{
+    [Required(ErrorMessage = "Vui lòng nhập mã từ ứng dụng xác thực")]
+    [StringLength(20, ErrorMessage = "Mã xác thực không hợp lệ")]
+    public string Code { get; set; } = "";
+}
+
 public class CustomerForm
 {
     public int Id { get; set; }
@@ -383,4 +399,12 @@ public class ReportRow
     public int Count { get; set; }
     public decimal Amount { get; set; }
     public decimal Share { get; set; }
+}
+
+// ---- Khôi phục dữ liệu đã ngừng/khóa ----
+
+public class RecycleVm
+{
+    public List<Customer> Customers { get; set; } = new();
+    public List<Employee> Employees { get; set; } = new();
 }

@@ -10,6 +10,11 @@ public static class Roles
 public static class AccountClaims
 {
     public const string MustChangePassword = "must_change_password";
+    public const string SessionKey = "session_key";
+    /// <summary>Cookie tạm sau khi đúng mật khẩu nhưng chưa nhập mã 2 lớp.</summary>
+    public const string TwoFactorScheme = "TwoFactor";
+    public const string PendingRemember = "2fa_remember";
+    public const string PendingReturnUrl = "2fa_return";
 }
 
 public static class CareStatus
@@ -187,6 +192,7 @@ public static class Labels
         key is not null && map.TryGetValue(key, out var value) ? value : key ?? "";
 
     public static string RoleName(string? k) => Of(Role, k);
+    public static string GenderName(string? k) => Of(Gender, k);
     public static string SourceName(string? k) => Of(Source, k);
     public static string CareTypeName(string? k) => Of(CareType, k);
     public static string FeedbackTypeName(string? k) => Of(FeedbackType, k);
@@ -196,7 +202,7 @@ public static class Labels
     public static string VoucherSourceName(string? k) => Of(VoucherSource, k);
     public static string PointKindName(string? k) => Of(PointKind, k);
     public static string DiscountText(string? type, decimal value) =>
-        type == DiscountTypes.Percent ? $"{value:0.#}%" : $"{value:N0} ₫";
+        type == DiscountTypes.Percent ? $"{value:0.#}%" : QuanNhaLa.Helpers.Fmt.Money(value);
     public static string NotificationKindName(string? k) => k switch
     {
         NotificationKinds.Feedback => "Phản hồi",

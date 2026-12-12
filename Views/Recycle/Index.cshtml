@@ -1,0 +1,75 @@
+@model RecycleVm
+@{
+    ViewData["Title"] = "Khôi phục dữ liệu";
+}
+<div class="mb-3">
+    <h1 class="h4 mb-0">Khôi phục dữ liệu</h1>
+    <p class="text-muted small mb-0">Các bản ghi chỉ bị ngừng/khóa, không bị xóa vĩnh viễn. Khôi phục sẽ bật lại và ghi nhật ký.</p>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card h-100"><div class="card-body p-0">
+            <h2 class="h6 p-3 mb-0"><i class="bi bi-people"></i> Khách đã ngừng chăm sóc (@Model.Customers.Count)</h2>
+            @if (Model.Customers.Count == 0)
+            {
+                <p class="text-muted small px-3 pb-3 mb-0">Không có khách nào bị ngừng.</p>
+            }
+            else
+            {
+                <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+                    <thead class="table-light"><tr><th>Khách</th><th>SĐT</th><th>Ngày tạo</th><th class="text-end">Thao tác</th></tr></thead>
+                    <tbody>
+                    @foreach (var c in Model.Customers)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@c.FullName</td>
+                            <td class="small font-monospace">@c.Phone</td>
+                            <td class="small text-nowrap">@Fmt.Date(c.CreatedAt)</td>
+                            <td class="text-end">
+                                <form asp-action="RestoreCustomer" asp-route-id="@c.Id" method="post" class="d-inline">
+                                    <button class="btn btn-outline-success btn-sm" type="submit">Khôi phục</button>
+                                </form>
+                                <a class="btn btn-link btn-sm" asp-controller="Customers" asp-action="Details" asp-route-id="@c.Id">Xem</a>
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table></div>
+            }
+        </div></div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card h-100"><div class="card-body p-0">
+            <h2 class="h6 p-3 mb-0"><i class="bi bi-person-lock"></i> Tài khoản đã khóa (@Model.Employees.Count)</h2>
+            @if (Model.Employees.Count == 0)
+            {
+                <p class="text-muted small px-3 pb-3 mb-0">Không có tài khoản nào bị khóa.</p>
+            }
+            else
+            {
+                <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+                    <thead class="table-light"><tr><th>Tài khoản</th><th>Vai trò</th><th class="text-end">Thao tác</th></tr></thead>
+                    <tbody>
+                    @foreach (var e in Model.Employees)
+                    {
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">@e.FullName</div>
+                                <div class="small text-muted">@e.Username</div>
+                            </td>
+                            <td class="small">@Labels.RoleName(e.Role)</td>
+                            <td class="text-end">
+                                <form asp-action="RestoreEmployee" asp-route-id="@e.Id" method="post" class="d-inline"
+                                      onsubmit="return confirm('Mở khóa lại tài khoản @e.Username?')">
+                                    <button class="btn btn-outline-success btn-sm" type="submit">Mở khóa</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table></div>
+            }
+        </div></div>
+    </div>
+</div>

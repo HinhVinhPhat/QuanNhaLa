@@ -40,7 +40,7 @@ builder.Services
             ? CookieSecurePolicy.Always
             : CookieSecurePolicy.SameAsRequest;
 
-        // Nhân viên bị khóa tài khoản thì bị đăng xuất ngay ở request kế tiếp.
+        // Nhân viên bị khóa tài khoản hoặc phiên bị thu hồi thì bị đăng xuất ngay ở request kế tiếp.
         options.Events.OnValidatePrincipal = async context =>
         {
             var db = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
@@ -50,8 +50,42 @@ builder.Services
             {
                 context.RejectPrincipal();
                 await context.HttpContext.SignOutAsync();
+                return;
+            }
+
+            var sessionKey = context.Principal?.FindFirstValue(AccountClaims.SessionKey);
+            if (string.IsNullOrEmpty(sessionKey))
+            {
+                // Cookie cũ không có mã phiên: bắt đăng nhập lại để kiểm soát phiên.
+                context.RejectPrincipal();
+                await context.HttpContext.SignOutAsync();
+                return;
+            }
+
+            var session = await db.LoginSessions.FirstOrDefaultAsync(s => s.Key == sessionKey);
+            if (session is null || session.EmployeeId != employeeId || session.RevokedAt is not null)
+            {
+                context.RejectPrincipal();
+                await context.HttpContext.SignOutAsync();
+                return;
+            }
+
+            // Cập nhật lần hoạt động gần nhất, tránh ghi CSDL quá thường xuyên.
+            if (DateTime.Now - session.LastSeenAt > TimeSpan.FromMinutes(2))
+            {
+                session.LastSeenAt = DateTime.Now;
+                await db.SaveChangesAsync();
             }
         };
+    })
+    .AddCookie(AccountClaims.TwoFactorScheme, options =>
+    {
+        options.Cookie.Name = "QNL.TwoFactor";
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SameSite = SameSiteMode.Lax;
+        options.ExpireTimeSpan = TimeSpan.FromMinutes(10);
+        options.SlidingExpiration = false;
+        options.LoginPath = "/Account/Login";
     });
 
 builder.Services.AddScoped<CareTaskGenerator>();

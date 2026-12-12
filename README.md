@@ -9,6 +9,10 @@ Web ASP.NET Core MVC (.NET 10) + SQL Server (EF Core) cho một quán ăn.
   lần ghé gần nhất, mới thêm**.
 - **Lịch sử ghé quán**: ghi số tiền, số khách; tự tính số lần ghé, tổng chi tiêu và hạng
   (Mới / Thân thiết từ 4 lần / VIP từ 10 lần hoặc 5.000.000 ₫).
+- **Tích điểm & ưu đãi**: cứ 10.000 ₫ chi tiêu được 1 điểm; đổi 100 điểm lấy voucher 50.000 ₫.
+  Quản lý phát voucher tay (số tiền hoặc %), hủy voucher, nhân viên đánh dấu đã dùng.
+  Voucher sinh nhật 10% tự phát mỗi khách mỗi năm; danh sách voucher lọc theo trạng thái và tìm theo mã/khách.
+  Trang chi tiết khách có tab **Điểm & ưu đãi** với lịch sử cộng/trừ điểm.
 - **Nhập / xuất CSV**:
   - Xuất danh sách khách hàng **theo đúng bộ lọc đang xem** (UTF-8 có BOM, mở trực tiếp bằng Excel).
   - Xuất số liệu **thống kê phản hồi** ra CSV.
@@ -26,8 +30,18 @@ Web ASP.NET Core MVC (.NET 10) + SQL Server (EF Core) cho một quán ăn.
 - **Danh mục (Quản lý)**: thêm, đổi tên, ẩn/hiện **món ăn**, **nhóm vấn đề** và **hướng giải quyết khiếu nại**. Mục đã ẩn không còn để chọn nhưng phản hồi cũ giữ nguyên.
 - **Thống kê phản hồi** (`/Feedbacks/Stats`): khiếu nại theo nhóm vấn đề, món bị phản ánh nhiều nhất, hướng giải quyết,
   thời gian xử lý trung bình, tỷ lệ khách hài lòng, tổng tiền đền bù.
+- **Báo cáo doanh thu** (`/Reports`, chỉ quản lý): chọn khoảng ngày, nhóm theo ngày/tháng; so sánh doanh thu,
+  lượt ghé, khách duy nhất, hóa đơn trung bình với kỳ trước cùng độ dài; top khách hàng, doanh thu theo nguồn khách,
+  hạng khách và nhân viên phụ trách; biểu đồ **Chart.js** và **xuất CSV**.
+- **Thông báo tự động**: chuông thông báo trên thanh menu kèm số chưa đọc. Tự nhắc phản hồi quá hạn, việc chăm sóc
+  đến hạn, sinh nhật trong 3 ngày tới, voucher sắp hết hạn; báo khi có phản hồi mới hoặc được phân công.
+  Chống trùng theo từng việc/ngày; gửi thêm **email SMTP** nếu cấu hình `Email:*` (chưa cấu hình thì chỉ ghi log,
+  thông báo trong ứng dụng vẫn hoạt động). Nhân viên có trường email nhận thông báo.
 - **Nhật ký thay đổi** (`/Audit`, chỉ quản lý): ai đã thêm/sửa/khóa khách hàng, nhân viên, phản hồi, danh mục...,
-  lọc theo loại dữ liệu và từ khóa. Mỗi khách hàng cũng có tab **Nhật ký** riêng trong trang chi tiết.
+  lọc theo loại dữ liệu và từ khóa. Khi sửa khách/nhân viên, nhật ký ghi rõ **giá trị trước → sau** của từng trường thay đổi.
+  Mỗi khách hàng cũng có tab **Nhật ký** riêng trong trang chi tiết.
+- **Khôi phục dữ liệu** (`/Recycle`, chỉ quản lý): xem và khôi phục khách đã ngừng chăm sóc, mở khóa lại tài khoản nhân viên
+  đã bị khóa; thao tác khôi phục được ghi nhật ký (dữ liệu không bị xóa cứng).
 - **Tổng quan**: số liệu chính, doanh thu 6 tháng, top khách, sinh nhật sắp tới, việc của tôi, phản hồi cần xử lý.
 - **Phân quyền**: Quản lý (thêm/sửa nhân viên, khóa/mở khóa, đặt lại mật khẩu, phân công phản hồi, xem nhật ký)
   và Nhân viên. Không thể tự khóa tài khoản hoặc tự hạ quyền của chính mình; luôn phải còn ít nhất một quản lý đang hoạt động.
@@ -42,7 +56,12 @@ Web ASP.NET Core MVC (.NET 10) + SQL Server (EF Core) cho một quán ăn.
   trước khi dùng các trang khác.
 - Cookie đăng nhập `HttpOnly`, `SameSite=Lax`; ở production mặc định chỉ gửi qua HTTPS
   (đặt `Security:SecureCookie=false` nếu chạy HTTP nội bộ, ví dụ Docker Compose).
-- Nhân viên bị khóa sẽ bị đăng xuất ở request kế tiếp.
+- **Xác thực hai lớp (2FA)** cho quản lý: TOTP 6 số (Google/Microsoft Authenticator) kèm mã QR, 8 mã dự phòng
+  dùng một lần (lưu dạng băm). Sau khi đúng mật khẩu, quản lý phải nhập mã ở bước thứ hai mới được cấp cookie đăng nhập.
+- **Quản lý phiên đăng nhập** (`/Account/Sessions`): mỗi lần đăng nhập tạo một phiên (thiết bị, IP, thời điểm).
+  Người dùng thu hồi phiên của mình hoặc tất cả thiết bị khác; quản lý xem được phiên của mọi nhân viên và thu hồi.
+  Phiên bị thu hồi mất hiệu lực ngay ở request kế tiếp.
+- Nhân viên bị khóa hoặc phiên bị thu hồi sẽ bị đăng xuất ở request kế tiếp.
 
 ## Chạy thử
 
@@ -58,6 +77,13 @@ Cần: .NET SDK 10 và SQL Server (Express cũng được).
    ```
    Lần đầu ứng dụng **tự tạo CSDL `QuanNhaLaDB` bằng EF Migrations** và nạp dữ liệu mẫu,
    rồi mở http://localhost:5100.
+
+### Gửi email thông báo (tuỳ chọn)
+
+Thông báo trong ứng dụng luôn hoạt động. Muốn gửi thêm email, đặt các khóa `Email:SmtpHost`, `Email:SmtpPort`,
+`Email:UseSsl`, `Email:UserName`, `Email:Password`, `Email:From`, `Email:FromName` bằng user-secrets
+hoặc biến môi trường (`Email__SmtpHost`, `Email__UserName`...). Chưa cấu hình SMTP thì ứng dụng chỉ ghi log,
+không báo lỗi.
 
 ### Chạy bằng Docker Compose
 
@@ -87,8 +113,9 @@ Mở http://localhost:5100. SQL Server chạy trong container riêng (cổng ngo
 dotnet test
 ```
 
-53 test xUnit cho phân hạng khách, sinh nhật (kể cả 29/2), hiển thị sao, tính quá hạn phản hồi,
-nhãn tiếng Việt, bộ đọc/ghi CSV (dấu phẩy, ngoặc kép, xuống dòng, BOM) và bộ chặn dò mật khẩu.
+67 test xUnit cho phân hạng khách, sinh nhật (kể cả 29/2), hiển thị sao, tính quá hạn phản hồi,
+nhãn tiếng Việt, bộ đọc/ghi CSV (dấu phẩy, ngoặc kép, xuống dòng, BOM), bộ chặn dò mật khẩu,
+quy tắc tích điểm/đổi điểm/voucher, nhật ký trước → sau và mã dự phòng 2FA dùng một lần.
 Test không cần SQL Server.
 
 ## Ghi chú kỹ thuật
@@ -105,12 +132,12 @@ Test không cần SQL Server.
 ## Cấu trúc
 
 ```
-Controllers/  Account, Home, Customers, CareTasks, Feedbacks, Employees, Catalog, Audit
+Controllers/  Account, Home, Customers, CareTasks, Feedbacks, Employees, Catalog, Audit, Vouchers, Reports, Notifications, Recycle
 Models/       Entities, ViewModels, Constants (mã trạng thái + nhãn tiếng Việt)
 Data/         AppDbContext, AppDbContextFactory (cho dotnet ef), DbSeeder
 Migrations/   Lịch sử thay đổi CSDL
-Services/     CareTaskGenerator (sinh việc), CareJobService (job nền)
-Helpers/      PasswordHelper, LoginThrottle, Audit, Csv, hạng khách, định dạng tiền/ngày
+Services/     CareTaskGenerator, CareJobService, NotificationService/Generator, EmailSender (job nền)
+Helpers/      PasswordHelper, LoginThrottle, Audit, Csv, Loyalty, TwoFactor (TOTP), hạng khách, định dạng tiền/ngày
 Views/        Razor
 tests/        QuanNhaLa.Tests (xUnit)
 Dockerfile, docker-compose.yml, .env.example

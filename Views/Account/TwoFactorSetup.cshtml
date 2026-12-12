@@ -1,0 +1,101 @@
+@model TwoFactorSetupVm
+@{
+    ViewData["Title"] = "Xác thực hai lớp";
+    var enabled = ViewBag.Enabled as bool? == true;
+    var qr = ViewBag.Qr as string;
+    var secret = ViewBag.Secret as string;
+    var remaining = ViewBag.RemainingCodes as int? ?? 0;
+    var newCodes = TempData["RecoveryCodes"] as string;
+}
+<div class="row justify-content-center"><div class="col-lg-8">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h1 class="h4 mb-0">Xác thực hai lớp</h1>
+            <p class="text-muted small mb-0">Bảo vệ tài khoản quản lý bằng mã 6 số đổi mỗi 30 giây.</p>
+        </div>
+        <span class="badge @(enabled ? "text-bg-success" : "text-bg-secondary")">@(enabled ? "Đang bật" : "Đang tắt")</span>
+    </div>
+
+    @if (newCodes is not null)
+    {
+        <div class="card border-success mb-3"><div class="card-body">
+            <h2 class="h6 text-success"><i class="bi bi-key"></i> Mã dự phòng mới</h2>
+            <p class="small mb-2">In hoặc lưu các mã này ở nơi an toàn. Mỗi mã dùng được một lần khi không có điện thoại.</p>
+            <pre class="bg-light border rounded p-3 mb-0 small">@newCodes</pre>
+        </div></div>
+    }
+
+    @if (!enabled)
+    {
+        <div class="card"><div class="card-body">
+            <h2 class="h6">1. Quét mã QR</h2>
+            <div class="row g-3 align-items-center">
+                <div class="col-md-5 text-center">
+                    @if (qr is not null)
+                    {
+                        <img src="@qr" alt="Mã QR xác thực hai lớp" class="img-fluid border rounded p-2 bg-white" style="max-width:220px" />
+                    }
+                </div>
+                <div class="col-md-7">
+                    <p class="small mb-2">Mở Google Authenticator hoặc Microsoft Authenticator → Thêm tài khoản → Quét mã QR.</p>
+                    <p class="small mb-1">Không quét được? Nhập tay khóa sau:</p>
+                    <div class="font-monospace bg-light border rounded p-2 mb-3">@secret</div>
+                    <p class="small text-muted mb-0">Loại: TOTP · 6 số · 30 giây.</p>
+                </div>
+            </div>
+            <hr />
+            <h2 class="h6">2. Nhập mã để bật</h2>
+            <form asp-action="EnableTwoFactor" method="post" class="row g-2 align-items-start">
+                <div class="col-sm-5">
+                    <input asp-for="Code" class="form-control font-monospace" inputmode="numeric"
+                           autocomplete="one-time-code" placeholder="Mã 6 số" />
+                    <span asp-validation-for="Code" class="text-danger small"></span>
+                </div>
+                <div class="col-sm-auto">
+                    <button class="btn btn-success" type="submit"><i class="bi bi-shield-check"></i> Bật xác thực hai lớp</button>
+                </div>
+            </form>
+        </div></div>
+    }
+    else
+    {
+        <div class="card"><div class="card-body">
+            <h2 class="h6"><i class="bi bi-shield-check text-success"></i> Đang bảo vệ tài khoản</h2>
+            <p class="small text-muted">Còn @remaining mã dự phòng chưa dùng.</p>
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <div class="border rounded p-3 h-100">
+                        <h3 class="h6">Tạo lại mã dự phòng</h3>
+                        <form asp-action="RegenerateRecoveryCodes" method="post" class="row g-2">
+                            <div class="col-12">
+                                <input name="code" class="form-control font-monospace" inputmode="numeric"
+                                       autocomplete="one-time-code" placeholder="Mã 6 số hiện tại" required />
+                            </div>
+                            <div class="col-12">
+                                <button class="btn btn-outline-primary btn-sm" type="submit">Tạo bộ mã mới</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="border rounded p-3 h-100">
+                        <h3 class="h6 text-danger">Tắt xác thực hai lớp</h3>
+                        <form asp-action="DisableTwoFactor" method="post" class="row g-2"
+                              onsubmit="return confirm('Tắt xác thực hai lớp sẽ giảm mức bảo vệ tài khoản. Tiếp tục?')">
+                            <div class="col-12">
+                                <input name="code" class="form-control font-monospace" inputmode="numeric"
+                                       autocomplete="one-time-code" placeholder="Mã 6 số hoặc mã dự phòng" required />
+                            </div>
+                            <div class="col-12">
+                                <button class="btn btn-outline-danger btn-sm" type="submit">Tắt</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div></div>
+    }
+
+    <div class="mt-3 small"><a asp-action="Sessions">Xem phiên đăng nhập</a> · <a asp-action="ChangePassword">Đổi mật khẩu</a></div>
+</div></div>
