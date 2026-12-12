@@ -109,6 +109,9 @@ public class EmployeeForm
 
     public string Role { get; set; } = Roles.Staff;
 
+    [EmailAddress(ErrorMessage = "Email không hợp lệ"), StringLength(100)]
+    public string? Email { get; set; }
+
     [Required(ErrorMessage = "Vui lòng nhập mật khẩu")]
     [MinLength(6, ErrorMessage = "Mật khẩu tối thiểu 6 ký tự")]
     public string Password { get; set; } = "";
@@ -130,6 +133,9 @@ public class EmployeeEditForm
     public string FullName { get; set; } = "";
 
     public string Role { get; set; } = Roles.Staff;
+
+    [EmailAddress(ErrorMessage = "Email không hợp lệ"), StringLength(100)]
+    public string? Email { get; set; }
 }
 
 // ---- Dữ liệu hiển thị ----
@@ -320,4 +326,10 @@ public class CatalogVm
 {
     public string Kind { get; set; } = "dish";
     public List<CatalogItem> Items { get; set; } = new();
+}
+
+public class NotificationBellVm
+{
+    public int Unread { get; set; }
+    public List<Notification> Items { get; set; } = new();
 }

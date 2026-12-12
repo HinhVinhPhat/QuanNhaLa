@@ -22,6 +22,12 @@
                 <span asp-validation-for="Role" class="text-danger small"></span>
             </div>
             <div class="mb-3">
+                <label class="form-label">Email nhận thông báo</label>
+                <input asp-for="Email" type="email" class="form-control" placeholder="nhanvien@quannhala.vn" />
+                <div class="form-text">Không bắt buộc. Dùng để gửi nhắc việc/phản hồi quá hạn.</div>
+                <span asp-validation-for="Email" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
                 <label class="form-label">Mật khẩu ban đầu</label>
                 <input asp-for="Password" type="password" class="form-control" autocomplete="new-password" />
                 <span asp-validation-for="Password" class="text-danger small"></span>

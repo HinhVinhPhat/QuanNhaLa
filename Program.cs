@@ -56,6 +56,10 @@ builder.Services
 
 builder.Services.AddScoped<CareTaskGenerator>();
 builder.Services.AddHostedService<CareJobService>();
+builder.Services.AddSingleton<IEmailSender, SmtpEmailSender>();
+builder.Services.AddScoped<NotificationService>();
+builder.Services.AddScoped<NotificationGenerator>();
+builder.Services.AddHostedService<NotificationJobService>();
 builder.Services.AddSingleton<LoginThrottle>();
 
 var app = builder.Build();

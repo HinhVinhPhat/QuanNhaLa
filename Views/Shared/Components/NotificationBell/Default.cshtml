@@ -1,0 +1,50 @@
+@model NotificationBellVm
+@{
+    var icon = (string kind) => kind switch
+    {
+        NotificationKinds.Feedback => "bi-chat-square-text",
+        NotificationKinds.CareTask => "bi-heart-pulse",
+        NotificationKinds.Birthday => "bi-cake2",
+        NotificationKinds.Voucher => "bi-ticket-perforated",
+        _ => "bi-bell",
+    };
+}
+<a class="nav-link text-white position-relative" href="#" data-bs-toggle="dropdown" aria-label="Thông báo">
+    <i class="bi bi-bell"></i>
+    @if (Model.Unread > 0)
+    {
+        <span class="badge rounded-pill text-bg-danger position-absolute top-0 start-100 translate-middle">
+            @(Model.Unread > 99 ? "99+" : Model.Unread.ToString())
+        </span>
+    }
+</a>
+<ul class="dropdown-menu dropdown-menu-end shadow" style="min-width:340px;max-width:380px">
+    <li class="px-3 py-2 d-flex justify-content-between align-items-center border-bottom">
+        <strong>Thông báo</strong>
+        @if (Model.Unread > 0) { <span class="badge text-bg-danger">@Model.Unread chưa đọc</span> }
+    </li>
+    @if (Model.Items.Count == 0)
+    {
+        <li><span class="dropdown-item-text text-muted small">Chưa có thông báo nào.</span></li>
+    }
+    else
+    {
+        @foreach (var n in Model.Items)
+        {
+            <li>
+                <a class="dropdown-item py-2 @(n.ReadAt is null ? "bg-light" : "")" asp-controller="Notifications" asp-action="Go" asp-route-id="@n.Id">
+                    <div class="d-flex gap-2">
+                        <i class="bi @icon(n.Kind) text-primary mt-1"></i>
+                        <div class="flex-grow-1">
+                            <div class="small fw-semibold">@n.Title</div>
+                            <div class="small text-muted text-truncate" style="max-width:280px">@n.Message</div>
+                            <div class="text-muted" style="font-size:.72rem">@Fmt.DateTimeText(n.CreatedAt)</div>
+                        </div>
+                    </div>
+                </a>
+            </li>
+        }
+    }
+    <li><hr class="dropdown-divider" /></li>
+    <li><a class="dropdown-item text-center small" asp-controller="Notifications" asp-action="Index">Xem tất cả</a></li>
+</ul>

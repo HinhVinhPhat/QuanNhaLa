@@ -5,10 +5,11 @@ using Microsoft.EntityFrameworkCore;
 using QuanNhaLa.Data;
 using QuanNhaLa.Helpers;
 using QuanNhaLa.Models;
+using QuanNhaLa.Services;
 
 namespace QuanNhaLa.Controllers;
 
-public class FeedbacksController(AppDbContext db) : Controller
+public class FeedbacksController(AppDbContext db, NotificationService notify) : Controller
 {
     // Luồng trạng thái cho phép
     static readonly Dictionary<string, string[]> Transitions = new()
@@ -119,6 +120,14 @@ public class FeedbacksController(AppDbContext db) : Controller
             $"{Labels.FeedbackTypeName(fb.Type)} · hạn {fb.DueDate:dd/MM/yyyy HH:mm}");
         await db.SaveChangesAsync();
 
+        // Báo quản lý có phản hồi mới cần phân công/xử lý.
+        await notify.NotifyManagersAsync(
+            "Phản hồi mới cần xử lý",
+            $"{Labels.FeedbackTypeName(fb.Type)} · hạn xử lý {fb.DueDate:dd/MM HH:mm}. {(fb.Content.Length > 120 ? fb.Content[..120] + "…" : fb.Content)}",
+            $"/Feedbacks/Details/{fb.Id}",
+            NotificationKinds.Feedback,
+            $"fb-new-{fb.Id}");
+
         TempData["Ok"] = "Đã tiếp nhận phản hồi";
         return RedirectToAction(nameof(Details), new { id = fb.Id });
     }
@@ -139,6 +148,12 @@ public class FeedbacksController(AppDbContext db) : Controller
         if (f.Status == FeedbackStatus.New) f.Status = FeedbackStatus.Processing;
         AddLog(f, "Phân công", "Giao cho " + emp.FullName);
         await db.SaveChangesAsync();
+
+        await notify.NotifyAsync(emp.Id,
+            "Bạn được phân công phản hồi",
+            $"Phản hồi #{f.Id} · hạn xử lý {f.DueDate:dd/MM HH:mm}. {f.Content}",
+            $"/Feedbacks/Details/{f.Id}",
+            NotificationKinds.Feedback);
         return Back(id, ok: "Đã phân công cho " + emp.FullName);
     }
 

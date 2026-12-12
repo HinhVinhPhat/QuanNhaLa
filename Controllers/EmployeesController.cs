@@ -30,6 +30,7 @@ public class EmployeesController(AppDbContext db) : Controller
         var employee = new Employee
         {
             Username = f.Username, FullName = f.FullName.Trim(), Role = f.Role,
+            Email = string.IsNullOrWhiteSpace(f.Email) ? null : f.Email.Trim(),
             PasswordHash = PasswordHelper.Hash(f.Password),
             MustChangePassword = true,
         };
@@ -45,7 +46,7 @@ public class EmployeesController(AppDbContext db) : Controller
     {
         var e = await db.Employees.FindAsync(id);
         if (e is null) return NotFound();
-        return View(new EmployeeEditForm { Username = e.Username, FullName = e.FullName, Role = e.Role });
+        return View(new EmployeeEditForm { Username = e.Username, FullName = e.FullName, Role = e.Role, Email = e.Email });
     }
 
     [HttpPost]
@@ -69,16 +70,17 @@ public class EmployeesController(AppDbContext db) : Controller
 
         if (!ModelState.IsValid) return View(f);
 
-        var changes = new List<string>();
-        if (e.Username != f.Username) changes.Add($"tên đăng nhập: {e.Username} → {f.Username}");
-        if (e.FullName != f.FullName.Trim()) changes.Add($"họ tên: {e.FullName} → {f.FullName.Trim()}");
-        if (e.Role != f.Role) changes.Add($"vai trò: {Labels.RoleName(e.Role)} → {Labels.RoleName(f.Role)}");
+        var diff = Audit.Diff(
+            ("Tên đăng nhập", e.Username, f.Username),
+            ("Họ tên", e.FullName, f.FullName.Trim()),
+            ("Vai trò", Labels.RoleName(e.Role), Labels.RoleName(f.Role)),
+            ("Email", e.Email, string.IsNullOrWhiteSpace(f.Email) ? null : f.Email.Trim()));
 
         e.Username = f.Username;
         e.FullName = f.FullName.Trim();
         e.Role = f.Role;
-        Audit.Log(db, User.GetEmployeeId(), "Sửa nhân viên", "Employee", e.Id,
-            changes.Count == 0 ? "Không đổi gì" : string.Join("; ", changes));
+        e.Email = string.IsNullOrWhiteSpace(f.Email) ? null : f.Email.Trim();
+        Audit.Log(db, User.GetEmployeeId(), "Sửa nhân viên", "Employee", e.Id, diff ?? "Không đổi gì");
         await db.SaveChangesAsync();
 
         TempData["Ok"] = "Đã cập nhật hồ sơ nhân viên";

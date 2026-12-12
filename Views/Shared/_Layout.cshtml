@@ -38,6 +38,11 @@
                         <li class="nav-item"><a class="nav-link @Active("Audit")" asp-controller="Audit" asp-action="Index"><i class="bi bi-clock-history"></i> Nhật ký</a></li>
                     }
                 </ul>
+                <ul class="navbar-nav">
+                    <li class="nav-item dropdown">
+                        @await Component.InvokeAsync("NotificationBell")
+                    </li>
+                </ul>
                 <div class="dropdown">
                     <a class="nav-link dropdown-toggle text-white" href="#" data-bs-toggle="dropdown">
                         <i class="bi bi-person-circle"></i> @User.Identity!.Name
