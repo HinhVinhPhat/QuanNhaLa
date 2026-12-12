@@ -8,13 +8,15 @@
         _ => ("bi-bug", "Có lỗi xảy ra", "Vui lòng thử lại. Nếu lỗi lặp lại, hãy báo quản lý kèm mã lỗi bên dưới."),
     };
 }
-<div class="text-center py-5">
-    <i class="bi @icon text-danger" style="font-size:3rem"></i>
-    <h1 class="h4 mt-3">@title</h1>
-    <p class="text-muted mb-1">@hint</p>
-    <p class="text-muted small">Mã lỗi: @code</p>
-    <div class="mt-3 d-flex gap-2 justify-content-center">
-        <a class="btn btn-primary" asp-controller="Home" asp-action="Index">Về trang tổng quan</a>
-        <a class="btn btn-outline-secondary" asp-controller="Customers" asp-action="Index">Danh sách khách hàng</a>
+<div class="mx-auto max-w-md py-16 text-center">
+    <span class="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-rose-50 text-3xl text-rose-500">
+        <i class="bi @icon"></i>
+    </span>
+    <h1 class="mt-5 text-xl font-bold text-slate-900">@title</h1>
+    <p class="mt-2 text-sm text-slate-500">@hint</p>
+    <p class="mt-1 text-xs text-slate-400">Mã lỗi: @code</p>
+    <div class="mt-6 flex flex-wrap justify-center gap-2">
+        <a class="qnl-btn qnl-btn-primary" asp-controller="Home" asp-action="Index">Về trang tổng quan</a>
+        <a class="qnl-btn qnl-btn-secondary" asp-controller="Customers" asp-action="Index">Danh sách khách hàng</a>
     </div>
 </div>

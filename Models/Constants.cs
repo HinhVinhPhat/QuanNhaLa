@@ -213,4 +213,15 @@ public static class Labels
     };
     public static string Badge(string? k) =>
         k is not null && BadgeClass.TryGetValue(k, out var c) ? c : "text-bg-light";
+
+    /// <summary>Lớp Tailwind cho nhãn trạng thái/loại.</summary>
+    public static string Tone(string? k) => k switch
+    {
+        CareStatus.Pending or FeedbackStatus.Processing => "bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200",
+        CareStatus.Done or FeedbackStatus.Resolved or FeedbackTypes.Praise => "bg-brand-50 text-brand-700 ring-1 ring-inset ring-brand-200",
+        CareStatus.Cancelled or FeedbackStatus.Closed => "bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-200",
+        FeedbackStatus.New or FeedbackTypes.Complaint => "bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-200",
+        FeedbackTypes.Suggestion => "bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-200",
+        _ => "bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-200",
+    };
 }

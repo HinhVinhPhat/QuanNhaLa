@@ -127,7 +127,8 @@ Test không cần SQL Server.
   ```
   Nếu CSDL được tạo bởi bản rất cũ dùng `EnsureCreated()` (không có bảng `__EFMigrationsHistory`),
   hãy xóa CSDL `QuanNhaLaDB` một lần rồi chạy lại; ứng dụng sẽ báo rõ nếu không nâng cấp được.
-- Giao diện dùng Bootstrap và Bootstrap Icons qua CDN nên cần Internet khi mở trang.
+- Giao diện dùng **Tailwind CSS** (Play CDN, cấu hình trong `Views/Shared/_Layout.cshtml`), **Alpine.js** cho menu/tab
+  và **Bootstrap Icons** qua CDN, nên cần Internet khi mở trang. Bảng dữ liệu dùng lớp `qnl-table` trong `wwwroot/css/site.css`.
 
 ## Cấu trúc
 

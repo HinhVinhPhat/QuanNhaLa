@@ -1,40 +1,46 @@
 @model EmployeeEditForm
 @{ ViewData["Title"] = "Sửa hồ sơ nhân viên"; }
-<div class="row justify-content-center"><div class="col-md-7 col-lg-6">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h1 class="h4 mb-0">Sửa hồ sơ nhân viên</h1>
-        <a class="btn btn-link" asp-action="Index">Quay lại</a>
+<div class="mx-auto max-w-xl">
+    <div class="mb-5 flex flex-wrap items-start justify-between gap-2">
+        <div>
+            <a class="qnl-link text-sm" asp-action="Index"><i class="bi bi-arrow-left"></i> Danh sách nhân viên</a>
+            <h1 class="qnl-h1 mt-1">Sửa hồ sơ nhân viên</h1>
+        </div>
     </div>
-    <div class="card"><div class="card-body">
-        <form asp-action="Edit" asp-route-id="@ViewContext.RouteData.Values["id"]" method="post">
-            <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
-            <div class="mb-3">
-                <label asp-for="Username" class="form-label">Tên đăng nhập <span class="text-danger">*</span></label>
-                <input asp-for="Username" class="form-control" autocomplete="off" />
-                <div class="form-text">Chỉ chữ không dấu, số, dấu chấm và gạch dưới.</div>
-                <span asp-validation-for="Username" class="text-danger small"></span>
-            </div>
-            <div class="mb-3">
-                <label asp-for="FullName" class="form-label">Họ tên <span class="text-danger">*</span></label>
-                <input asp-for="FullName" class="form-control" />
-                <span asp-validation-for="FullName" class="text-danger small"></span>
-            </div>
-            <div class="mb-3">
-                <label asp-for="Role" class="form-label">Vai trò</label>
-                <select asp-for="Role" class="form-select">
-                    @foreach (var r in Labels.Role) { <option value="@r.Key">@r.Value</option> }
-                </select>
-                <span asp-validation-for="Role" class="text-danger small"></span>
-            </div>
-            <div class="mb-3">
-                <label asp-for="Email" class="form-label">Email nhận thông báo</label>
-                <input asp-for="Email" type="email" class="form-control" placeholder="nhanvien@quannhala.vn" />
-                <div class="form-text">Không bắt buộc. Dùng để gửi nhắc việc/phản hồi quá hạn.</div>
-                <span asp-validation-for="Email" class="text-danger small"></span>
-            </div>
-            <p class="small text-muted">Mật khẩu không đổi ở đây. Dùng ô "Đặt lại mật khẩu" ở danh sách nhân viên.</p>
-            <button class="btn btn-primary" type="submit">Lưu thay đổi</button>
-            <a class="btn btn-link" asp-action="Index">Hủy</a>
-        </form>
-    </div></div>
-</div></div>
+    <div class="qnl-card">
+        <div class="qnl-card-body">
+            <form asp-action="Edit" asp-route-id="@ViewContext.RouteData.Values["id"]" method="post" class="space-y-4">
+                <div asp-validation-summary="ModelOnly" class="empty:hidden rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700"></div>
+                <div>
+                    <label asp-for="Username" class="qnl-label">Tên đăng nhập <span class="text-rose-500">*</span></label>
+                    <input asp-for="Username" class="qnl-input" autocomplete="off" />
+                    <p class="mt-1 text-xs text-slate-400">Chỉ chữ không dấu, số, dấu chấm và gạch dưới.</p>
+                    <span asp-validation-for="Username" class="mt-1 block text-xs text-rose-600"></span>
+                </div>
+                <div>
+                    <label asp-for="FullName" class="qnl-label">Họ tên <span class="text-rose-500">*</span></label>
+                    <input asp-for="FullName" class="qnl-input" />
+                    <span asp-validation-for="FullName" class="mt-1 block text-xs text-rose-600"></span>
+                </div>
+                <div>
+                    <label asp-for="Role" class="qnl-label">Vai trò</label>
+                    <select asp-for="Role" class="qnl-input">
+                        @foreach (var r in Labels.Role) { <option value="@r.Key">@r.Value</option> }
+                    </select>
+                    <span asp-validation-for="Role" class="mt-1 block text-xs text-rose-600"></span>
+                </div>
+                <div>
+                    <label asp-for="Email" class="qnl-label">Email nhận thông báo</label>
+                    <input asp-for="Email" type="email" class="qnl-input" placeholder="nhanvien@quannhala.vn" />
+                    <p class="mt-1 text-xs text-slate-400">Không bắt buộc. Dùng để gửi nhắc việc/phản hồi quá hạn.</p>
+                    <span asp-validation-for="Email" class="mt-1 block text-xs text-rose-600"></span>
+                </div>
+                <p class="text-xs text-slate-400">Mật khẩu không đổi ở đây. Dùng ô "Đặt lại mật khẩu" ở danh sách nhân viên.</p>
+                <div class="flex flex-wrap gap-2 border-t border-slate-100 pt-5">
+                    <button class="qnl-btn qnl-btn-primary" type="submit"><i class="bi bi-check2"></i> Lưu thay đổi</button>
+                    <a class="qnl-btn qnl-btn-ghost" asp-action="Index">Hủy</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

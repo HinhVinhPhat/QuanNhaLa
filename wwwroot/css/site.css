@@ -1,21 +1,53 @@
-:root {
-    --brand: #2f6b3f;
-    --brand-dark: #234f2f;
-    --cream: #f7f5ef;
+[x-cloak] { display: none !important; }
+
+html { scroll-behavior: smooth; }
+
+body {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
 }
-body { background: var(--cream); font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
-.app-nav { background: var(--brand); }
-.app-nav .nav-link.active { font-weight: 600; background: rgba(255,255,255,.15); border-radius: .4rem; }
-.btn-primary { --bs-btn-bg: var(--brand); --bs-btn-border-color: var(--brand);
-    --bs-btn-hover-bg: var(--brand-dark); --bs-btn-hover-border-color: var(--brand-dark);
-    --bs-btn-active-bg: var(--brand-dark); --bs-btn-active-border-color: var(--brand-dark); }
-.btn-outline-primary { --bs-btn-color: var(--brand); --bs-btn-border-color: var(--brand);
-    --bs-btn-hover-bg: var(--brand); --bs-btn-hover-border-color: var(--brand); }
-a { color: var(--brand); }
-.card { border: 0; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
-.stat-value { font-size: 1.6rem; font-weight: 600; }
-.bar-track { background: #e9ecef; border-radius: .3rem; height: 1.1rem; }
-.bar-fill { background: var(--brand); border-radius: .3rem; height: 100%; min-width: 2px; }
-.login-wrap { max-width: 400px; margin: 8vh auto 0; }
-.table > :not(caption) > * > * { vertical-align: middle; }
-.text-prewrap { white-space: pre-wrap; }
+
+/* Bảng dữ liệu dùng chung, đồng bộ với giao diện Tailwind */
+.qnl-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .875rem;
+}
+.qnl-table thead th {
+    padding: .75rem 1rem;
+    background: #f8fafc;
+    color: #64748b;
+    font-size: .68rem;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    text-align: left;
+    white-space: nowrap;
+}
+.qnl-table tbody td {
+    padding: .8rem 1rem;
+    border-top: 1px solid #e2e8f0;
+    vertical-align: middle;
+    color: #334155;
+}
+.qnl-table tbody tr:hover { background: #f8fafc; }
+.qnl-table tbody tr:last-child td { border-bottom: 0; }
+.qnl-table-sm tbody td { padding: .55rem .85rem; }
+.qnl-table-sm thead th { padding: .55rem .85rem; }
+
+.text-prewrap { white-space: pre-wrap; word-break: break-word; }
+
+/* Thanh doanh thu ở trang tổng quan */
+.bar-track { background: #e8ede7; border-radius: 999px; height: .65rem; overflow: hidden; }
+.bar-fill { background: linear-gradient(90deg, #1ea06d, #0d6748); border-radius: 999px; height: 100%; min-width: 4px; }
+
+/* Thanh cuộn mảnh cho sidebar và bảng */
+* { scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent; }
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+*::-webkit-scrollbar-track { background: transparent; }
+
+@media print {
+    aside, header, footer, .no-print { display: none !important; }
+    body { background: #fff; }
+}

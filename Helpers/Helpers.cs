@@ -21,6 +21,14 @@ public static class CustomerTier
         "Thân thiết" => "text-bg-primary",
         _ => "text-bg-light border",
     };
+
+    /// <summary>Lớp Tailwind cho nhãn hạng khách.</summary>
+    public static string Tone(string tier) => tier switch
+    {
+        "VIP" => "bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-200",
+        "Thân thiết" => "bg-brand-50 text-brand-700 ring-1 ring-inset ring-brand-200",
+        _ => "bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-200",
+    };
 }
 
 public static class Fmt

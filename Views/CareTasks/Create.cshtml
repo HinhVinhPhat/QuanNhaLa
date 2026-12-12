@@ -4,45 +4,53 @@
     var customers = ViewBag.Customers as List<SelectListItem> ?? new List<SelectListItem>();
     var staff = ViewBag.Staff as List<SelectListItem> ?? new List<SelectListItem>();
 }
-<h1 class="h4 mb-3">Thêm việc chăm sóc</h1>
-<div class="card"><div class="card-body">
-    <form asp-action="Create" method="post">
-        <div class="row g-3">
-            <div class="col-md-6">
-                <label class="form-label">Khách hàng <span class="text-danger">*</span></label>
-                <select asp-for="CustomerId" class="form-select" asp-items="customers">
-                    <option value="0">— Chọn khách hàng —</option>
-                </select>
-                <span asp-validation-for="CustomerId" class="text-danger small"></span>
-            </div>
-            <div class="col-md-6">
-                <label class="form-label">Loại chăm sóc</label>
-                <select asp-for="Type" class="form-select">
-                    @foreach (var t in Labels.CareType) { <option value="@t.Key">@t.Value</option> }
-                </select>
-                <span asp-validation-for="Type" class="text-danger small"></span>
-            </div>
-            <div class="col-md-6">
-                <label class="form-label">Ngày hẹn <span class="text-danger">*</span></label>
-                <input type="date" name="DueDate" class="form-control" value="@(Model.DueDate?.ToString("yyyy-MM-dd"))" min="@DateTime.Today.ToString("yyyy-MM-dd")" />
-                <span asp-validation-for="DueDate" class="text-danger small"></span>
-            </div>
-            <div class="col-md-6">
-                <label class="form-label">Giao cho</label>
-                <select asp-for="AssignedToId" class="form-select" asp-items="staff">
-                    <option value="">— Chưa giao —</option>
-                </select>
-                <span asp-validation-for="AssignedToId" class="text-danger small"></span>
-            </div>
-            <div class="col-12">
-                <label class="form-label">Nội dung <span class="text-danger">*</span></label>
-                <textarea asp-for="Content" class="form-control" rows="3" placeholder="Cần làm gì với khách này?"></textarea>
-                <span asp-validation-for="Content" class="text-danger small"></span>
-            </div>
+<div class="mx-auto max-w-3xl">
+    <div class="mb-5">
+        <a class="qnl-link text-sm" asp-action="Index"><i class="bi bi-arrow-left"></i> Danh sách công việc</a>
+        <h1 class="qnl-h1 mt-1">Thêm việc chăm sóc</h1>
+    </div>
+    <div class="qnl-card">
+        <div class="qnl-card-body">
+            <form asp-action="Create" method="post">
+                <div asp-validation-summary="ModelOnly" class="empty:hidden mb-4 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700"></div>
+                <div class="grid gap-4 md:grid-cols-2">
+                    <div>
+                        <label class="qnl-label">Khách hàng <span class="text-rose-500">*</span></label>
+                        <select asp-for="CustomerId" class="qnl-input" asp-items="customers">
+                            <option value="0">— Chọn khách hàng —</option>
+                        </select>
+                        <span asp-validation-for="CustomerId" class="mt-1 block text-xs text-rose-600"></span>
+                    </div>
+                    <div>
+                        <label class="qnl-label">Loại chăm sóc</label>
+                        <select asp-for="Type" class="qnl-input">
+                            @foreach (var t in Labels.CareType) { <option value="@t.Key">@t.Value</option> }
+                        </select>
+                        <span asp-validation-for="Type" class="mt-1 block text-xs text-rose-600"></span>
+                    </div>
+                    <div>
+                        <label class="qnl-label">Ngày hẹn <span class="text-rose-500">*</span></label>
+                        <input type="date" name="DueDate" class="qnl-input" value="@(Model.DueDate?.ToString("yyyy-MM-dd"))" min="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                        <span asp-validation-for="DueDate" class="mt-1 block text-xs text-rose-600"></span>
+                    </div>
+                    <div>
+                        <label class="qnl-label">Giao cho</label>
+                        <select asp-for="AssignedToId" class="qnl-input" asp-items="staff">
+                            <option value="">— Chưa giao —</option>
+                        </select>
+                        <span asp-validation-for="AssignedToId" class="mt-1 block text-xs text-rose-600"></span>
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="qnl-label">Nội dung <span class="text-rose-500">*</span></label>
+                        <textarea asp-for="Content" class="qnl-textarea" rows="3" placeholder="Cần làm gì với khách này?"></textarea>
+                        <span asp-validation-for="Content" class="mt-1 block text-xs text-rose-600"></span>
+                    </div>
+                </div>
+                <div class="mt-6 flex flex-wrap gap-2 border-t border-slate-100 pt-5">
+                    <button class="qnl-btn qnl-btn-primary" type="submit"><i class="bi bi-check2"></i> Lưu</button>
+                    <a class="qnl-btn qnl-btn-ghost" asp-action="Index">Hủy</a>
+                </div>
+            </form>
         </div>
-        <div class="mt-4">
-            <button class="btn btn-primary" type="submit">Lưu</button>
-            <a class="btn btn-link" asp-action="Index">Hủy</a>
-        </div>
-    </form>
-</div></div>
+    </div>
+</div>

@@ -1,30 +1,90 @@
 @model LoginVm
-@{ ViewData["Title"] = "Đăng nhập"; }
-<div class="login-wrap">
-    <div class="text-center mb-4">
-        <i class="bi bi-cup-hot-fill" style="font-size:2.5rem;color:var(--brand)"></i>
-        <h1 class="h4 mt-2">Quán Nhà Lá</h1>
-        <p class="text-muted">Quản lý chăm sóc khách hàng</p>
+@{
+    ViewData["Title"] = "Đăng nhập";
+}
+<div class="grid min-h-screen lg:grid-cols-2">
+    <!-- Cột thương hiệu -->
+    <div class="relative hidden overflow-hidden bg-brand-950 p-12 text-white lg:flex lg:flex-col lg:justify-between">
+        <div class="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-brand-500/20 blur-3xl"></div>
+        <div class="pointer-events-none absolute -bottom-32 -left-20 h-96 w-96 rounded-full bg-emerald-400/10 blur-3xl"></div>
+        <div class="relative flex items-center gap-3">
+            <span class="grid h-11 w-11 place-items-center rounded-2xl bg-white/10 text-xl text-brand-200"><i class="bi bi-cup-hot-fill"></i></span>
+            <div>
+                <div class="text-lg font-bold tracking-tight">Quán Nhà Lá</div>
+                <div class="text-[10px] font-semibold uppercase tracking-[0.22em] text-brand-200/60">Chăm sóc khách hàng</div>
+            </div>
+        </div>
+        <div class="relative max-w-md">
+            <h1 class="text-4xl font-extrabold leading-tight tracking-tight">Giữ khách quay lại bằng sự chăm sóc tinh tế.</h1>
+            <p class="mt-4 text-sm leading-relaxed text-brand-100/70">
+                Quản lý khách hàng, lịch sử ghé quán, phản hồi, ưu đãi và nhắc việc chăm sóc trong một nơi duy nhất.
+            </p>
+            <ul class="mt-8 space-y-3 text-sm text-brand-100/80">
+                <li class="flex items-center gap-3"><i class="bi bi-check2-circle text-brand-300"></i> Tích điểm và voucher tự động</li>
+                <li class="flex items-center gap-3"><i class="bi bi-check2-circle text-brand-300"></i> Nhắc sinh nhật, phản hồi quá hạn</li>
+                <li class="flex items-center gap-3"><i class="bi bi-check2-circle text-brand-300"></i> Báo cáo doanh thu trực quan</li>
+            </ul>
+        </div>
+        <div class="relative text-xs text-brand-200/50">© @DateTime.Today.Year Quán Nhà Lá</div>
     </div>
-    <div class="card"><div class="card-body p-4">
-        <form asp-action="Login" method="post">
-            <input type="hidden" asp-for="ReturnUrl" />
-            <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
-            <div class="mb-3">
-                <label asp-for="Username" class="form-label">Tên đăng nhập</label>
-                <input asp-for="Username" class="form-control" autofocus autocomplete="username" />
-                <span asp-validation-for="Username" class="text-danger small"></span>
+
+    <!-- Cột đăng nhập -->
+    <div class="flex items-center justify-center px-4 py-10 sm:px-8">
+        <div class="w-full max-w-md">
+            <div class="mb-8 flex items-center gap-3 lg:hidden">
+                <span class="grid h-11 w-11 place-items-center rounded-2xl bg-brand-100 text-xl text-brand-700"><i class="bi bi-cup-hot-fill"></i></span>
+                <div>
+                    <div class="text-lg font-bold tracking-tight text-slate-900">Quán Nhà Lá</div>
+                    <div class="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">Chăm sóc khách hàng</div>
+                </div>
             </div>
-            <div class="mb-3">
-                <label asp-for="Password" class="form-label">Mật khẩu</label>
-                <input asp-for="Password" class="form-control" autocomplete="current-password" />
-                <span asp-validation-for="Password" class="text-danger small"></span>
+
+            <h2 class="text-2xl font-bold tracking-tight text-slate-900">Đăng nhập</h2>
+            <p class="mt-1 text-sm text-slate-500">Chào mừng trở lại. Nhập tài khoản để tiếp tục.</p>
+
+            <div class="qnl-card mt-6">
+                <div class="qnl-card-body">
+                    <form asp-action="Login" method="post" class="space-y-4">
+                        <input type="hidden" asp-for="ReturnUrl" />
+                        <div asp-validation-summary="ModelOnly" class="empty:hidden rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700"></div>
+
+                        <div>
+                            <label asp-for="Username" class="qnl-label">Tên đăng nhập</label>
+                            <div class="relative">
+                                <i class="bi bi-person pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                                <input asp-for="Username" class="qnl-input pl-10" autofocus autocomplete="username" placeholder="quanly" />
+                            </div>
+                            <span asp-validation-for="Username" class="mt-1 block text-xs text-rose-600"></span>
+                        </div>
+
+                        <div x-data="{ show: false }">
+                            <label asp-for="Password" class="qnl-label">Mật khẩu</label>
+                            <div class="relative">
+                                <i class="bi bi-lock pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                                <input asp-for="Password" x-bind:type="show ? 'text' : 'password'" class="qnl-input pl-10 pr-11" autocomplete="current-password" placeholder="••••••" />
+                                <button type="button" class="absolute right-2.5 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                                        x-on:click="show = !show" tabindex="-1" aria-label="Hiện mật khẩu">
+                                    <i class="bi" :class="show ? 'bi-eye-slash' : 'bi-eye'"></i>
+                                </button>
+                            </div>
+                            <span asp-validation-for="Password" class="mt-1 block text-xs text-rose-600"></span>
+                        </div>
+
+                        <label class="flex cursor-pointer items-center gap-2.5 text-sm text-slate-600">
+                            <input asp-for="RememberMe" type="checkbox" class="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500" />
+                            Ghi nhớ đăng nhập
+                        </label>
+
+                        <button class="qnl-btn qnl-btn-primary w-full py-3" type="submit">
+                            <i class="bi bi-box-arrow-in-right"></i> Đăng nhập
+                        </button>
+                    </form>
+                </div>
             </div>
-            <div class="form-check mb-3">
-                <input asp-for="RememberMe" class="form-check-input" />
-                <label asp-for="RememberMe" class="form-check-label">Ghi nhớ đăng nhập</label>
-            </div>
-            <button class="btn btn-primary w-100" type="submit">Đăng nhập</button>
-        </form>
-    </div></div>
+
+            <p class="mt-6 text-center text-xs text-slate-400">
+                Tài khoản demo: <span class="font-semibold text-slate-500">quanly / 123456</span>
+            </p>
+        </div>
+    </div>
 </div>

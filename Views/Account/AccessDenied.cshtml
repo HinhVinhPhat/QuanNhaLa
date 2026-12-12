@@ -1,6 +1,13 @@
-@{ ViewData["Title"] = "Không có quyền"; }
-<div class="text-center py-5">
-    <i class="bi bi-shield-lock text-danger" style="font-size:3rem"></i>
-    <h1 class="h4 mt-3">Bạn không có quyền truy cập trang này</h1>
-    <a class="btn btn-primary mt-2" asp-controller="Home" asp-action="Index">Về trang tổng quan</a>
+@{
+    ViewData["Title"] = "Không có quyền";
+}
+<div class="mx-auto max-w-md py-16 text-center">
+    <span class="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-rose-50 text-3xl text-rose-500">
+        <i class="bi bi-shield-lock"></i>
+    </span>
+    <h1 class="mt-5 text-xl font-bold text-slate-900">Bạn không có quyền truy cập trang này</h1>
+    <p class="mt-2 text-sm text-slate-500">Trang này chỉ dành cho quản lý. Nếu cần, hãy liên hệ quản lý quán.</p>
+    <a class="qnl-btn qnl-btn-primary mt-6" asp-controller="Home" asp-action="Index">
+        <i class="bi bi-arrow-left"></i> Về trang tổng quan
+    </a>
 </div>

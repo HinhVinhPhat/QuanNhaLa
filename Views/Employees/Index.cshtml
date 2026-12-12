@@ -1,37 +1,47 @@
 @model List<Employee>
 @{ ViewData["Title"] = "Nhân viên"; }
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h4 mb-0">Nhân viên</h1>
-    <a class="btn btn-primary" asp-action="Create"><i class="bi bi-plus-lg"></i> Thêm nhân viên</a>
+<div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+    <div>
+        <h1 class="qnl-h1">Nhân viên</h1>
+        <p class="qnl-muted mt-1">Tài khoản, vai trò và trạng thái làm việc.</p>
+    </div>
+    <a class="qnl-btn qnl-btn-primary" asp-action="Create"><i class="bi bi-plus-lg"></i> Thêm nhân viên</a>
 </div>
-<div class="card"><div class="table-responsive"><table class="table mb-0">
-    <thead class="table-light"><tr><th>Họ tên</th><th>Tên đăng nhập</th><th>Vai trò</th><th>Trạng thái</th><th>Đặt lại mật khẩu</th><th></th></tr></thead>
-    <tbody>
-    @foreach (var e in Model)
-    {
-        <tr>
-            <td>
-                <a asp-action="Edit" asp-route-id="@e.Id" class="fw-semibold">@e.FullName</a>
-                @if (e.MustChangePassword) { <span class="badge text-bg-warning ms-1">Phải đổi mật khẩu</span> }
-            </td>
-            <td>@e.Username</td>
-            <td>@Labels.RoleName(e.Role)</td>
-            <td><span class="badge @(e.IsActive ? "text-bg-success" : "text-bg-secondary")">@(e.IsActive ? "Đang làm" : "Đã khóa")</span></td>
-            <td>
-                <form asp-action="ResetPassword" asp-route-id="@e.Id" method="post" class="d-flex gap-1">
-                    <input type="password" name="newPassword" class="form-control form-control-sm" placeholder="Mật khẩu mới" minlength="6" autocomplete="new-password" required />
-                    <button class="btn btn-outline-primary btn-sm" type="submit">Đặt</button>
-                </form>
-            </td>
-            <td>
-                <form asp-action="Toggle" asp-route-id="@e.Id" method="post"
-                      onsubmit="return confirm('@(e.IsActive ? "Khóa tài khoản này?" : "Mở khóa tài khoản này?")')">
-                    <button class="btn btn-sm @(e.IsActive ? "btn-outline-danger" : "btn-outline-success")" type="submit">
-                        @(e.IsActive ? "Khóa" : "Mở khóa")
-                    </button>
-                </form>
-            </td>
-        </tr>
-    }
-    </tbody>
-</table></div></div>
+<div class="qnl-card overflow-hidden">
+    <div class="overflow-x-auto">
+        <table class="qnl-table">
+            <thead><tr><th>Họ tên</th><th>Tên đăng nhập</th><th>Vai trò</th><th>Trạng thái</th><th>Đặt lại mật khẩu</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var e in Model)
+                {
+                    <tr>
+                        <td>
+                            <a asp-action="Edit" asp-route-id="@e.Id" class="font-semibold text-slate-800 hover:text-brand-700">@e.FullName</a>
+                            @if (e.MustChangePassword)
+                            {
+                                <span class="qnl-badge ml-1 bg-amber-50 text-amber-700">Phải đổi mật khẩu</span>
+                            }
+                        </td>
+                        <td class="font-mono text-xs text-slate-500">@e.Username</td>
+                        <td>@Labels.RoleName(e.Role)</td>
+                        <td><span class="qnl-badge @(e.IsActive ? "bg-brand-50 text-brand-700" : "bg-slate-100 text-slate-500")">@(e.IsActive ? "Đang làm" : "Đã khóa")</span></td>
+                        <td>
+                            <form asp-action="ResetPassword" asp-route-id="@e.Id" method="post" class="flex gap-1">
+                                <input type="password" name="newPassword" class="qnl-input" placeholder="Mật khẩu mới" minlength="6" autocomplete="new-password" required />
+                                <button class="qnl-btn qnl-btn-secondary qnl-btn-sm shrink-0" type="submit">Đặt</button>
+                            </form>
+                        </td>
+                        <td class="text-right">
+                            <form asp-action="Toggle" asp-route-id="@e.Id" method="post"
+                                  onsubmit="return confirm('@(e.IsActive ? "Khóa tài khoản này?" : "Mở khóa tài khoản này?")')">
+                                <button class="qnl-btn qnl-btn-sm @(e.IsActive ? "qnl-btn-danger" : "qnl-btn-primary")" type="submit">
+                                    @(e.IsActive ? "Khóa" : "Mở khóa")
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

@@ -3,127 +3,162 @@
     ViewData["Title"] = "Tổng quan";
     var maxMonth = Model.Months.Count == 0 ? 1 : Math.Max(1, Model.Months.Max(m => m.Total));
     var maxTop = Model.TopCustomers.Count == 0 ? 1 : Math.Max(1, Model.TopCustomers.Max(t => t.Spent));
+    var stats = new[]
+    {
+        ("Khách đang chăm sóc", Model.ActiveCustomers.ToString(), (string?)($"+{Model.NewCustomersThisMonth} khách mới tháng này"), false, "bi-people", "bg-brand-50 text-brand-600"),
+        ("Doanh thu tháng này", Fmt.Money(Model.RevenueThisMonth), (string?)"Từ các lượt ghé đã ghi nhận", false, "bi-cash-stack", "bg-sky-50 text-sky-600"),
+        ("Việc chăm sóc cần làm", Model.TasksDue.ToString(), Model.TasksOverdue > 0 ? $"{Model.TasksOverdue} việc đã quá hạn" : "Không có việc quá hạn", Model.TasksOverdue > 0, "bi-heart-pulse", "bg-amber-50 text-amber-600"),
+        ("Phản hồi đang mở", Model.OpenFeedbacks.ToString(), Model.OverdueFeedbacks > 0 ? $"{Model.OverdueFeedbacks} phản hồi quá hạn" : "Không có phản hồi quá hạn", Model.OverdueFeedbacks > 0, "bi-chat-square-heart", "bg-rose-50 text-rose-600"),
+    };
 }
-<h1 class="h4 mb-3">Tổng quan</h1>
-
-<div class="row g-3 mb-4">
-    <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body">
-        <div class="text-muted small">Khách đang chăm sóc</div>
-        <div class="stat-value">@Model.ActiveCustomers</div>
-        <div class="small text-muted">+@Model.NewCustomersThisMonth khách mới tháng này</div>
-    </div></div></div>
-    <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body">
-        <div class="text-muted small">Doanh thu tháng này</div>
-        <div class="stat-value">@Fmt.Money(Model.RevenueThisMonth)</div>
-        <div class="small text-muted">Từ các lượt ghé đã ghi nhận</div>
-    </div></div></div>
-    <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body">
-        <div class="text-muted small">Việc chăm sóc cần làm</div>
-        <div class="stat-value">@Model.TasksDue</div>
-        <div class="small @(Model.TasksOverdue > 0 ? "text-danger" : "text-muted")">
-            @(Model.TasksOverdue > 0 ? $"{Model.TasksOverdue} việc đã quá hạn" : "Không có việc quá hạn")
-        </div>
-    </div></div></div>
-    <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body">
-        <div class="text-muted small">Phản hồi đang mở</div>
-        <div class="stat-value">@Model.OpenFeedbacks</div>
-        <div class="small @(Model.OverdueFeedbacks > 0 ? "text-danger" : "text-muted")">
-            @(Model.OverdueFeedbacks > 0 ? $"{Model.OverdueFeedbacks} phản hồi quá hạn" : "Không có phản hồi quá hạn")
-            @if (Model.AvgRating is double avg) { <text> · Điểm TB @avg.ToString("0.0")/5</text> }
-        </div>
-    </div></div></div>
+<div class="mb-6 flex flex-wrap items-end justify-between gap-3">
+    <div>
+        <h1 class="qnl-h1">Tổng quan</h1>
+        <p class="qnl-muted mt-1">Tình hình quán hôm nay, @DateTime.Today.ToString("dd/MM/yyyy").</p>
+    </div>
+    <a class="qnl-btn qnl-btn-secondary" asp-controller="Reports" asp-action="Index">
+        <i class="bi bi-graph-up-arrow"></i> Xem báo cáo
+    </a>
 </div>
 
-<div class="row g-3 mb-3">
-    <div class="col-lg-6"><div class="card h-100"><div class="card-body">
-        <h2 class="h6">Doanh thu 6 tháng gần nhất</h2>
-        @foreach (var m in Model.Months)
-        {
-            <div class="d-flex align-items-center mb-2">
-                <div class="small text-muted" style="width:70px">@m.Label</div>
-                <div class="bar-track flex-grow-1 me-2"><div class="bar-fill" style="width:@((int)(m.Total * 100 / maxMonth))%"></div></div>
-                <div class="small text-end" style="width:120px">@Fmt.Money(m.Total)</div>
+<div class="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+    @foreach (var s in stats)
+    {
+        <div class="qnl-card">
+            <div class="qnl-card-body">
+                <div class="flex items-center justify-between">
+                    <span class="text-sm font-medium text-slate-500">@s.Item1</span>
+                    <span class="grid h-9 w-9 place-items-center rounded-xl @s.Item6"><i class="bi @s.Item5"></i></span>
+                </div>
+                <div class="mt-2 text-2xl font-bold tracking-tight text-slate-900">@s.Item2</div>
+                <div class="mt-1 text-xs @(s.Item4 ? "font-semibold text-rose-600" : "text-slate-400")">
+                    @s.Item3
+                    @if (s.Item1 == "Phản hồi đang mở" && Model.AvgRating is double avg)
+                    {
+                        <span>· Điểm TB @avg.ToString("0.0")/5</span>
+                    }
+                </div>
             </div>
-        }
-    </div></div></div>
-    <div class="col-lg-6"><div class="card h-100"><div class="card-body">
-        <h2 class="h6">Top 5 khách chi tiêu nhiều nhất</h2>
-        @if (Model.TopCustomers.Count == 0 || Model.TopCustomers.All(t => t.Spent == 0))
-        {
-            <p class="text-muted mb-0">Chưa có dữ liệu chi tiêu.</p>
-        }
-        else
-        {
-            foreach (var t in Model.TopCustomers.Where(t => t.Spent > 0))
-            {
-                <div class="mb-2">
-                    <div class="d-flex justify-content-between small">
-                        <a asp-controller="Customers" asp-action="Details" asp-route-id="@t.Id">@t.Name</a>
-                        <span>@Fmt.Money(t.Spent) · @t.Visits lần</span>
+        </div>
+    }
+</div>
+
+<div class="mb-6 grid gap-4 lg:grid-cols-2">
+    <div class="qnl-card">
+        <div class="qnl-card-body">
+            <h2 class="qnl-h2 mb-4">Doanh thu 6 tháng gần nhất</h2>
+            <div class="space-y-3">
+                @foreach (var m in Model.Months)
+                {
+                    <div class="flex items-center gap-3">
+                        <div class="w-16 shrink-0 text-xs font-medium text-slate-500">@m.Label</div>
+                        <div class="bar-track flex-1"><div class="bar-fill" style="width:@((int)(m.Total * 100 / maxMonth))%"></div></div>
+                        <div class="w-28 shrink-0 text-right text-xs font-semibold text-slate-700">@Fmt.Money(m.Total)</div>
                     </div>
-                    <div class="bar-track"><div class="bar-fill" style="width:@((int)(t.Spent * 100 / maxTop))%"></div></div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="qnl-card">
+        <div class="qnl-card-body">
+            <h2 class="qnl-h2 mb-4">Top 5 khách chi tiêu nhiều nhất</h2>
+            @if (Model.TopCustomers.Count == 0 || Model.TopCustomers.All(t => t.Spent == 0))
+            {
+                <p class="text-sm text-slate-400">Chưa có dữ liệu chi tiêu.</p>
+            }
+            else
+            {
+                <div class="space-y-3">
+                    @foreach (var t in Model.TopCustomers.Where(t => t.Spent > 0))
+                    {
+                        <div>
+                            <div class="mb-1 flex items-baseline justify-between gap-3 text-sm">
+                                <a class="qnl-link truncate" asp-controller="Customers" asp-action="Details" asp-route-id="@t.Id">@t.Name</a>
+                                <span class="shrink-0 text-xs text-slate-500">@Fmt.Money(t.Spent) · @t.Visits lần</span>
+                            </div>
+                            <div class="bar-track"><div class="bar-fill" style="width:@((int)(t.Spent * 100 / maxTop))%"></div></div>
+                        </div>
+                    }
                 </div>
             }
-        }
-    </div></div></div>
+        </div>
+    </div>
 </div>
 
-<div class="row g-3">
-    <div class="col-lg-4"><div class="card h-100"><div class="card-body">
-        <h2 class="h6"><i class="bi bi-gift"></i> Sinh nhật trong 7 ngày tới</h2>
-        @if (Model.Birthdays.Count == 0) { <p class="text-muted mb-0">Không có sinh nhật sắp tới.</p> }
-        else
-        {
-            <ul class="list-unstyled mb-0">
-            @foreach (var b in Model.Birthdays)
+<div class="grid gap-4 lg:grid-cols-3">
+    <div class="qnl-card">
+        <div class="qnl-card-body">
+            <h2 class="qnl-h2 mb-4 flex items-center gap-2"><i class="bi bi-gift text-pink-500"></i> Sinh nhật trong 7 ngày tới</h2>
+            @if (Model.Birthdays.Count == 0)
             {
-                <li class="mb-2">
-                    <a asp-controller="Customers" asp-action="Details" asp-route-id="@b.CustomerId">@b.Name</a>
-                    <div class="small text-muted">@(b.Date.Date == DateTime.Today ? "Hôm nay" : b.Date.ToString("dd/MM")) · @b.Phone</div>
-                </li>
+                <p class="text-sm text-slate-400">Không có sinh nhật sắp tới.</p>
             }
-            </ul>
-        }
-    </div></div></div>
+            else
+            {
+                <ul class="space-y-3">
+                    @foreach (var b in Model.Birthdays)
+                    {
+                        <li>
+                            <a class="qnl-link" asp-controller="Customers" asp-action="Details" asp-route-id="@b.CustomerId">@b.Name</a>
+                            <div class="text-xs text-slate-400">@(b.Date.Date == DateTime.Today ? "Hôm nay" : b.Date.ToString("dd/MM")) · @b.Phone</div>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
 
-    <div class="col-lg-4"><div class="card h-100"><div class="card-body">
-        <h2 class="h6"><i class="bi bi-heart-pulse"></i> Việc của tôi cần làm</h2>
-        @if (Model.MyTasks.Count == 0) { <p class="text-muted mb-0">Bạn không còn việc đến hạn.</p> }
-        else
-        {
-            <ul class="list-unstyled mb-2">
-            @foreach (var t in Model.MyTasks)
+    <div class="qnl-card">
+        <div class="qnl-card-body">
+            <h2 class="qnl-h2 mb-4 flex items-center gap-2"><i class="bi bi-heart-pulse text-sky-500"></i> Việc của tôi cần làm</h2>
+            @if (Model.MyTasks.Count == 0)
             {
-                <li class="mb-2">
-                    <div>@t.Customer?.FullName</div>
-                    <div class="small text-muted">@Labels.CareTypeName(t.Type) · hạn @Fmt.Date(t.DueDate)@(t.DueDate < DateTime.Today ? " (quá hạn)" : "")</div>
-                </li>
+                <p class="text-sm text-slate-400">Bạn không còn việc đến hạn.</p>
             }
-            </ul>
-            <a asp-controller="CareTasks" asp-action="Index" asp-route-tab="mine">Xem tất cả</a>
-        }
-    </div></div></div>
+            else
+            {
+                <ul class="mb-3 space-y-3">
+                    @foreach (var t in Model.MyTasks)
+                    {
+                        <li>
+                            <div class="text-sm font-medium text-slate-700">@t.Customer?.FullName</div>
+                            <div class="text-xs @(t.DueDate < DateTime.Today ? "font-medium text-rose-600" : "text-slate-400")">
+                                @Labels.CareTypeName(t.Type) · hạn @Fmt.Date(t.DueDate)@(t.DueDate < DateTime.Today ? " (quá hạn)" : "")
+                            </div>
+                        </li>
+                    }
+                </ul>
+                <a class="qnl-link text-sm" asp-controller="CareTasks" asp-action="Index" asp-route-tab="mine">Xem tất cả →</a>
+            }
+        </div>
+    </div>
 
-    <div class="col-lg-4"><div class="card h-100"><div class="card-body">
-        <h2 class="h6"><i class="bi bi-chat-square-heart"></i> Phản hồi cần xử lý</h2>
-        @if (Model.RecentFeedbacks.Count == 0) { <p class="text-muted mb-0">Không có phản hồi đang mở.</p> }
-        else
-        {
-            <ul class="list-unstyled mb-2">
-            @foreach (var f in Model.RecentFeedbacks)
+    <div class="qnl-card">
+        <div class="qnl-card-body">
+            <h2 class="qnl-h2 mb-4 flex items-center gap-2"><i class="bi bi-chat-square-heart text-rose-500"></i> Phản hồi cần xử lý</h2>
+            @if (Model.RecentFeedbacks.Count == 0)
             {
-                <li class="mb-2">
-                    <a asp-controller="Feedbacks" asp-action="Details" asp-route-id="@f.Id">
-                        <span class="badge @Labels.Badge(f.Type)">@Labels.FeedbackTypeName(f.Type)</span>
-                        @(f.Customer?.FullName ?? "Khách ẩn danh")
-                    </a>
-                    <div class="small @(f.IsOverdue ? "text-danger" : "text-muted")">
-                        Hạn @Fmt.DateTimeText(f.DueDate)@(f.IsOverdue ? " (quá hạn)" : "")
-                    </div>
-                </li>
+                <p class="text-sm text-slate-400">Không có phản hồi đang mở.</p>
             }
-            </ul>
-            <a asp-controller="Feedbacks" asp-action="Index">Xem tất cả</a>
-        }
-    </div></div></div>
+            else
+            {
+                <ul class="mb-3 space-y-3">
+                    @foreach (var f in Model.RecentFeedbacks)
+                    {
+                        <li>
+                            <a class="qnl-link flex flex-wrap items-center gap-2" asp-controller="Feedbacks" asp-action="Details" asp-route-id="@f.Id">
+                                <span class="qnl-badge @Labels.Tone(f.Type)">@Labels.FeedbackTypeName(f.Type)</span>
+                                @(f.Customer?.FullName ?? "Khách ẩn danh")
+                            </a>
+                            <div class="mt-0.5 text-xs @(f.IsOverdue ? "font-medium text-rose-600" : "text-slate-400")">
+                                Hạn @Fmt.DateTimeText(f.DueDate)@(f.IsOverdue ? " (quá hạn)" : "")
+                            </div>
+                        </li>
+                    }
+                </ul>
+                <a class="qnl-link text-sm" asp-controller="Feedbacks" asp-action="Index">Xem tất cả →</a>
+            }
+        </div>
+    </div>
 </div>
