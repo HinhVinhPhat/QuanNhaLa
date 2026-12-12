@@ -277,12 +277,19 @@ public class CustomersController(AppDbContext db) : Controller
         var visits = await db.Visits.Where(v => v.CustomerId == id)
             .OrderByDescending(v => v.VisitDate).ToListAsync();
 
+        var transactions = await db.LoyaltyTransactions.Where(t => t.CustomerId == id)
+            .OrderByDescending(t => t.CreatedAt).Take(30).ToListAsync();
+
         return View(new CustomerDetailVm
         {
             Customer = customer,
             Visits = visits,
             VisitCount = visits.Count,
             TotalSpent = visits.Sum(v => v.Amount),
+            Points = transactions.Sum(t => t.Points),
+            LoyaltyTransactions = transactions,
+            Vouchers = await db.Vouchers.Include(v => v.UsedByEmployee).Where(v => v.CustomerId == id)
+                .OrderByDescending(v => v.IssuedAt).Take(30).ToListAsync(),
             Tasks = await db.CareTasks.Include(t => t.AssignedTo).Where(t => t.CustomerId == id)
                 .OrderByDescending(t => t.DueDate).Take(30).ToListAsync(),
             Feedbacks = await db.Feedbacks.Where(f => f.CustomerId == id)
@@ -402,11 +409,12 @@ public class CustomersController(AppDbContext db) : Controller
             return RedirectToAction(nameof(Details), new { id = customerId });
         }
 
-        db.Visits.Add(new Visit
+        var visit = new Visit
         {
             CustomerId = customerId, VisitDate = when, Amount = amount, PartySize = partySize,
             Note = string.IsNullOrWhiteSpace(note) ? null : note.Trim(),
-        });
+        };
+        db.Visits.Add(visit);
 
         // Khách đã quay lại thì việc "hỏi thăm khách lâu không quay lại" coi như xong.
         var followUps = await db.CareTasks
@@ -420,10 +428,30 @@ public class CustomersController(AppDbContext db) : Controller
         }
 
         await db.SaveChangesAsync();
+
+        // Tích điểm theo hóa đơn: 10.000 ₫ = 1 điểm.
+        var points = Loyalty.PointsFor(amount);
+        if (points > 0)
+        {
+            db.LoyaltyTransactions.Add(new LoyaltyTransaction
+            {
+                CustomerId = customerId,
+                Points = points,
+                Kind = PointKinds.Earn,
+                Note = $"Tích điểm lượt ghé {when:dd/MM/yyyy HH:mm}",
+                VisitId = visit.Id,
+                CreatedAt = when,
+            });
+            await db.SaveChangesAsync();
+        }
+
         Audit.Log(db, User.GetEmployeeId(), "Ghi lượt ghé", "Customer", customerId,
-            $"{Fmt.Money(amount)} · {partySize} khách · {when:dd/MM/yyyy HH:mm}");
+            $"{Fmt.Money(amount)} · {partySize} khách · {when:dd/MM/yyyy HH:mm}" +
+            (points > 0 ? $" · +{points} điểm" : ""));
         await db.SaveChangesAsync();
-        TempData["Ok"] = "Đã ghi nhận lượt ghé quán";
+        TempData["Ok"] = points > 0
+            ? $"Đã ghi nhận lượt ghé, cộng {points} điểm tích lũy"
+            : "Đã ghi nhận lượt ghé quán";
         return RedirectToAction(nameof(Details), new { id = customerId });
     }
 

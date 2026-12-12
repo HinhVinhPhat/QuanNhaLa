@@ -11,6 +11,89 @@ public class Employee
 
     /// <summary>Bắt đổi mật khẩu ở lần đăng nhập kế tiếp (tài khoản mới hoặc vừa được đặt lại mật khẩu).</summary>
     public bool MustChangePassword { get; set; }
+
+    /// <summary>Email nhận thông báo (không bắt buộc).</summary>
+    public string? Email { get; set; }
+
+    public bool TwoFactorEnabled { get; set; }
+    /// <summary>Khóa TOTP dạng base32, chỉ dùng khi bật 2 lớp.</summary>
+    public string? TwoFactorSecret { get; set; }
+    /// <summary>Mã dự phòng đã băm, phân cách bằng dấu chấm phẩy.</summary>
+    public string? TwoFactorRecoveryCodes { get; set; }
+
+    public List<LoginSession> Sessions { get; set; } = new();
+}
+
+/// <summary>Một phiên đăng nhập (một thiết bị/trình duyệt) để có thể thu hồi từ xa.</summary>
+public class LoginSession
+{
+    public int Id { get; set; }
+    public int EmployeeId { get; set; }
+    public Employee? Employee { get; set; }
+    public string Key { get; set; } = "";
+    public string? Ip { get; set; }
+    public string? UserAgent { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.Now;
+    public DateTime LastSeenAt { get; set; } = DateTime.Now;
+    public DateTime? RevokedAt { get; set; }
+
+    public bool IsActive => RevokedAt is null;
+}
+
+/// <summary>Thông báo trong ứng dụng (kèm gửi email nếu cấu hình SMTP).</summary>
+public class Notification
+{
+    public int Id { get; set; }
+    public int? EmployeeId { get; set; }
+    public Employee? Employee { get; set; }
+    public string Title { get; set; } = "";
+    public string Message { get; set; } = "";
+    public string? Url { get; set; }
+    public string Kind { get; set; } = NotificationKinds.System;
+    /// <summary>Khóa chống trùng (cùng một việc chỉ báo một lần cho một người).</summary>
+    public string? DedupeKey { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.Now;
+    public DateTime? ReadAt { get; set; }
+    public DateTime? EmailedAt { get; set; }
+
+    public bool IsRead => ReadAt is not null;
+}
+
+/// <summary>Một lần cộng/trừ điểm tích lũy. Số dư = tổng Points.</summary>
+public class LoyaltyTransaction
+{
+    public int Id { get; set; }
+    public int CustomerId { get; set; }
+    public Customer? Customer { get; set; }
+    public int Points { get; set; }
+    public string Kind { get; set; } = PointKinds.Earn;
+    public string? Note { get; set; }
+    public int? VisitId { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.Now;
+}
+
+/// <summary>Voucher/ưu đãi phát cho khách.</summary>
+public class Voucher
+{
+    public int Id { get; set; }
+    public string Code { get; set; } = "";
+    public int CustomerId { get; set; }
+    public Customer? Customer { get; set; }
+    public string Title { get; set; } = "";
+    /// <summary>Amount (số tiền) hoặc Percent (phần trăm).</summary>
+    public string DiscountType { get; set; } = DiscountTypes.Amount;
+    public decimal Value { get; set; }
+    public decimal MinSpend { get; set; }
+    public string Status { get; set; } = VoucherStatus.Active;
+    public string Source { get; set; } = VoucherSources.Manual;
+    public DateTime IssuedAt { get; set; } = DateTime.Now;
+    public DateTime ExpiresAt { get; set; }
+    public DateTime? UsedAt { get; set; }
+    public int? UsedByEmployeeId { get; set; }
+    public Employee? UsedByEmployee { get; set; }
+    public string? Note { get; set; }
+
+    public bool IsUsable => Status == VoucherStatus.Active && ExpiresAt.Date >= DateTime.Today;
 }
 
 /// <summary>Nhật ký thay đổi dữ liệu: ai làm gì, trên bản ghi nào, khi nào.</summary>
@@ -48,6 +131,8 @@ public class Customer
     public List<Visit> Visits { get; set; } = new();
     public List<CareTask> CareTasks { get; set; } = new();
     public List<Feedback> Feedbacks { get; set; } = new();
+    public List<LoyaltyTransaction> LoyaltyTransactions { get; set; } = new();
+    public List<Voucher> Vouchers { get; set; } = new();
 }
 
 /// <summary>Một lần khách ghé quán.</summary>

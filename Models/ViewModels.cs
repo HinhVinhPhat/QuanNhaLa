@@ -175,9 +175,47 @@ public class CustomerDetailVm
     public List<CareTask> Tasks { get; set; } = new();
     public List<Feedback> Feedbacks { get; set; } = new();
     public List<AuditLog> Audits { get; set; } = new();
+    public List<LoyaltyTransaction> LoyaltyTransactions { get; set; } = new();
+    public List<Voucher> Vouchers { get; set; } = new();
+    public int Points { get; set; }
     public int VisitCount { get; set; }
     public decimal TotalSpent { get; set; }
     public string Tier => Helpers.CustomerTier.Of(VisitCount, TotalSpent);
+}
+
+public class VoucherListVm
+{
+    public List<Voucher> Items { get; set; } = new();
+    public string Status { get; set; } = "active";
+    public string? Q { get; set; }
+    public int Page { get; set; } = 1;
+    public int TotalPages { get; set; } = 1;
+    public int Total { get; set; }
+    public int ActiveCount { get; set; }
+    public int UsedCount { get; set; }
+    public int ExpiredCount { get; set; }
+}
+
+public class VoucherCreateForm
+{
+    [Range(1, int.MaxValue, ErrorMessage = "Vui lòng chọn khách hàng")]
+    public int CustomerId { get; set; }
+
+    [Required(ErrorMessage = "Vui lòng nhập tên ưu đãi"), StringLength(200)]
+    public string Title { get; set; } = "";
+
+    public string DiscountType { get; set; } = DiscountTypes.Amount;
+
+    [Range(1, 100_000_000, ErrorMessage = "Giá trị ưu đãi không hợp lệ")]
+    public decimal Value { get; set; }
+
+    [Range(0, 1_000_000_000, ErrorMessage = "Điều kiện chi tiêu không hợp lệ")]
+    public decimal MinSpend { get; set; }
+
+    [Required(ErrorMessage = "Vui lòng chọn hạn dùng")]
+    public DateTime? ExpiresAt { get; set; }
+
+    [StringLength(500)] public string? Note { get; set; }
 }
 
 public class TopCustomer

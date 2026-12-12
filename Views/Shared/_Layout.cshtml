@@ -30,6 +30,7 @@
                     <li class="nav-item"><a class="nav-link @Active("Customers")" asp-controller="Customers" asp-action="Index"><i class="bi bi-people"></i> Khách hàng</a></li>
                     <li class="nav-item"><a class="nav-link @Active("CareTasks")" asp-controller="CareTasks" asp-action="Index"><i class="bi bi-heart-pulse"></i> Chăm sóc</a></li>
                     <li class="nav-item"><a class="nav-link @Active("Feedbacks")" asp-controller="Feedbacks" asp-action="Index"><i class="bi bi-chat-square-heart"></i> Phản hồi</a></li>
+                    <li class="nav-item"><a class="nav-link @Active("Vouchers")" asp-controller="Vouchers" asp-action="Index"><i class="bi bi-ticket-perforated"></i> Ưu đãi</a></li>
                     @if (User.IsManager())
                     {
                         <li class="nav-item"><a class="nav-link @Active("Catalog")" asp-controller="Catalog" asp-action="Index"><i class="bi bi-list-check"></i> Danh mục</a></li>

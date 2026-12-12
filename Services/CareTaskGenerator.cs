@@ -39,10 +39,24 @@ public class CareTaskGenerator(AppDbContext db)
             .Select(t => (t.CustomerId, t.DueDate.Date))
             .ToHashSet();
 
+        var birthdayVoucherCustomers = (await db.Vouchers
+                .Where(v => v.Source == VoucherSources.Birthday && v.IssuedAt.Year == today.Year)
+                .Select(v => v.CustomerId)
+                .ToListAsync(ct))
+            .ToHashSet();
+
         foreach (var c in customers.Where(c => c.BirthDate.HasValue))
         {
             var next = BirthdayHelper.Next(c.BirthDate!.Value, today);
             if ((next - today).Days > BirthdayLookAheadDays) continue;
+
+            // Tặng kèm voucher sinh nhật, mỗi khách mỗi năm một lần (kể cả khi việc đã có từ trước).
+            if (!birthdayVoucherCustomers.Contains(c.Id))
+            {
+                db.Vouchers.Add(Loyalty.BirthdayVoucher(c.Id, next));
+                birthdayVoucherCustomers.Add(c.Id);
+            }
+
             if (existingBirthdays.Contains((c.Id, next))) continue;
 
             db.CareTasks.Add(new CareTask
@@ -83,7 +97,7 @@ public class CareTaskGenerator(AppDbContext db)
             created++;
         }
 
-        if (created > 0) await db.SaveChangesAsync(ct);
+        await db.SaveChangesAsync(ct);
         return created;
     }
 }

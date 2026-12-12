@@ -15,6 +15,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Dish> Dishes => Set<Dish>();
     public DbSet<IssueCategory> IssueCategories => Set<IssueCategory>();
     public DbSet<ResolutionOption> ResolutionOptions => Set<ResolutionOption>();
+    public DbSet<LoginSession> LoginSessions => Set<LoginSession>();
+    public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<LoyaltyTransaction> LoyaltyTransactions => Set<LoyaltyTransaction>();
+    public DbSet<Voucher> Vouchers => Set<Voucher>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -24,6 +28,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.PasswordHash).HasMaxLength(300).IsRequired();
             e.Property(x => x.FullName).HasMaxLength(100).IsRequired();
             e.Property(x => x.Role).HasMaxLength(20).IsRequired();
+            e.Property(x => x.Email).HasMaxLength(100);
+            e.Property(x => x.TwoFactorSecret).HasMaxLength(100);
+            e.Property(x => x.TwoFactorRecoveryCodes).HasMaxLength(1200);
             e.HasIndex(x => x.Username).IsUnique();
         });
 
@@ -124,6 +131,62 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasIndex(x => new { x.Entity, x.EntityId });
             e.HasIndex(x => x.CreatedAt);
             e.HasOne(x => x.Employee).WithMany().HasForeignKey(x => x.EmployeeId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        b.Entity<LoginSession>(e =>
+        {
+            e.Property(x => x.Key).HasMaxLength(64).IsRequired();
+            e.Property(x => x.Ip).HasMaxLength(45);
+            e.Property(x => x.UserAgent).HasMaxLength(300);
+            e.Ignore(x => x.IsActive);
+            e.HasIndex(x => x.Key).IsUnique();
+            e.HasIndex(x => new { x.EmployeeId, x.RevokedAt });
+            e.HasOne(x => x.Employee).WithMany(x => x.Sessions).HasForeignKey(x => x.EmployeeId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<Notification>(e =>
+        {
+            e.Property(x => x.Title).HasMaxLength(200).IsRequired();
+            e.Property(x => x.Message).HasMaxLength(1000).IsRequired();
+            e.Property(x => x.Url).HasMaxLength(300);
+            e.Property(x => x.Kind).HasMaxLength(30).IsRequired();
+            e.Property(x => x.DedupeKey).HasMaxLength(200);
+            e.Ignore(x => x.IsRead);
+            e.HasIndex(x => new { x.EmployeeId, x.ReadAt });
+            e.HasIndex(x => x.DedupeKey);
+            e.HasOne(x => x.Employee).WithMany().HasForeignKey(x => x.EmployeeId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<LoyaltyTransaction>(e =>
+        {
+            e.Property(x => x.Kind).HasMaxLength(20).IsRequired();
+            e.Property(x => x.Note).HasMaxLength(300);
+            e.HasIndex(x => new { x.CustomerId, x.CreatedAt });
+            e.HasIndex(x => x.VisitId);
+            e.HasOne(x => x.Customer).WithMany(c => c.LoyaltyTransactions).HasForeignKey(x => x.CustomerId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<Voucher>(e =>
+        {
+            e.Property(x => x.Code).HasMaxLength(20).IsRequired();
+            e.Property(x => x.Title).HasMaxLength(200).IsRequired();
+            e.Property(x => x.DiscountType).HasMaxLength(20).IsRequired();
+            e.Property(x => x.Status).HasMaxLength(20).IsRequired();
+            e.Property(x => x.Source).HasMaxLength(20).IsRequired();
+            e.Property(x => x.Value).HasPrecision(18, 2);
+            e.Property(x => x.MinSpend).HasPrecision(18, 0);
+            e.Property(x => x.Note).HasMaxLength(500);
+            e.Ignore(x => x.IsUsable);
+            e.HasIndex(x => x.Code).IsUnique();
+            e.HasIndex(x => new { x.Status, x.ExpiresAt });
+            e.HasIndex(x => x.CustomerId);
+            e.HasOne(x => x.Customer).WithMany(c => c.Vouchers).HasForeignKey(x => x.CustomerId)
+                .OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.UsedByEmployee).WithMany().HasForeignKey(x => x.UsedByEmployeeId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
     }

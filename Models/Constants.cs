@@ -43,6 +43,45 @@ public static class FeedbackTypes
     public const string Praise = "Praise";
 }
 
+public static class PointKinds
+{
+    public const string Earn = "Earn";
+    public const string Redeem = "Redeem";
+    public const string Birthday = "Birthday";
+    public const string Adjust = "Adjust";
+}
+
+public static class VoucherStatus
+{
+    public const string Active = "Active";
+    public const string Used = "Used";
+    public const string Expired = "Expired";
+    public const string Void = "Void";
+}
+
+public static class VoucherSources
+{
+    public const string Manual = "Manual";
+    public const string Birthday = "Birthday";
+    public const string Points = "Points";
+    public const string Feedback = "Feedback";
+}
+
+public static class DiscountTypes
+{
+    public const string Amount = "Amount";
+    public const string Percent = "Percent";
+}
+
+public static class NotificationKinds
+{
+    public const string Feedback = "Feedback";
+    public const string CareTask = "CareTask";
+    public const string Birthday = "Birthday";
+    public const string Voucher = "Voucher";
+    public const string System = "System";
+}
+
 /// <summary>Nhãn tiếng Việt cho các mã lưu trong CSDL.</summary>
 public static class Labels
 {
@@ -106,6 +145,30 @@ public static class Labels
         [FeedbackStatus.Closed] = "Đã đóng",
     };
 
+    public static readonly Dictionary<string, string> VoucherStatus = new()
+    {
+        [Models.VoucherStatus.Active] = "Đang dùng được",
+        [Models.VoucherStatus.Used] = "Đã dùng",
+        [Models.VoucherStatus.Expired] = "Hết hạn",
+        [Models.VoucherStatus.Void] = "Đã hủy",
+    };
+
+    public static readonly Dictionary<string, string> VoucherSource = new()
+    {
+        [VoucherSources.Manual] = "Quản lý phát",
+        [VoucherSources.Birthday] = "Sinh nhật",
+        [VoucherSources.Points] = "Đổi điểm",
+        [VoucherSources.Feedback] = "Đền bù phản hồi",
+    };
+
+    public static readonly Dictionary<string, string> PointKind = new()
+    {
+        [PointKinds.Earn] = "Tích điểm",
+        [PointKinds.Redeem] = "Đổi quà",
+        [PointKinds.Birthday] = "Quà sinh nhật",
+        [PointKinds.Adjust] = "Điều chỉnh",
+    };
+
     static readonly Dictionary<string, string> BadgeClass = new()
     {
         [CareStatus.Pending] = "text-bg-warning",
@@ -129,6 +192,19 @@ public static class Labels
     public static string FeedbackTypeName(string? k) => Of(FeedbackType, k);
     public static string ChannelName(string? k) => Of(Channel, k);
     public static string StatusName(string? k) => Of(Status, k);
+    public static string VoucherStatusName(string? k) => Of(VoucherStatus, k);
+    public static string VoucherSourceName(string? k) => Of(VoucherSource, k);
+    public static string PointKindName(string? k) => Of(PointKind, k);
+    public static string DiscountText(string? type, decimal value) =>
+        type == DiscountTypes.Percent ? $"{value:0.#}%" : $"{value:N0} ₫";
+    public static string NotificationKindName(string? k) => k switch
+    {
+        NotificationKinds.Feedback => "Phản hồi",
+        NotificationKinds.CareTask => "Chăm sóc",
+        NotificationKinds.Birthday => "Sinh nhật",
+        NotificationKinds.Voucher => "Ưu đãi",
+        _ => "Hệ thống",
+    };
     public static string Badge(string? k) =>
         k is not null && BadgeClass.TryGetValue(k, out var c) ? c : "text-bg-light";
 }

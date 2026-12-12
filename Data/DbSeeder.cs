@@ -24,9 +24,16 @@ public static class DbSeeder
         {
             // Mật khẩu mẫu 123456 chỉ dùng để thử. Đổi ngay khi đưa vào dùng thật.
             db.Employees.AddRange(
-                new Employee { Username = "quanly", FullName = "Nguyễn Minh Quân", Role = Roles.Manager, PasswordHash = PasswordHelper.Hash("123456") },
-                new Employee { Username = "nhanvien1", FullName = "Trần Thu Hà", Role = Roles.Staff, PasswordHash = PasswordHelper.Hash("123456") },
-                new Employee { Username = "nhanvien2", FullName = "Lê Hoàng Nam", Role = Roles.Staff, PasswordHash = PasswordHelper.Hash("123456") });
+                new Employee { Username = "quanly", FullName = "Nguyễn Minh Quân", Role = Roles.Manager, Email = "quanly@quannhala.local", PasswordHash = PasswordHelper.Hash("123456") },
+                new Employee { Username = "nhanvien1", FullName = "Trần Thu Hà", Role = Roles.Staff, Email = "nhanvien1@quannhala.local", PasswordHash = PasswordHelper.Hash("123456") },
+                new Employee { Username = "nhanvien2", FullName = "Lê Hoàng Nam", Role = Roles.Staff, Email = "nhanvien2@quannhala.local", PasswordHash = PasswordHelper.Hash("123456") });
+            db.SaveChanges();
+        }
+        else if (includeSample)
+        {
+            // Bổ sung email mẫu cho CSDL tạo trước khi có tính năng thông báo.
+            foreach (var e in db.Employees.Where(x => x.Email == null).ToList())
+                e.Email = e.Username + "@quannhala.local";
             db.SaveChanges();
         }
 
@@ -57,6 +64,10 @@ public static class DbSeeder
                 db.ResolutionOptions.Add(new ResolutionOption { Name = name });
             db.SaveChanges();
         }
+
+        // CSDL cũ có lượt ghé nhưng chưa có điểm: tích bù một lần.
+        BackfillLoyalty(db);
+        SeedDemoVouchers(db, includeSample);
 
         if (!includeSample || db.Customers.Any()) return;
 
@@ -189,6 +200,71 @@ public static class DbSeeder
         f5.Logs.Add(new FeedbackLog { EmployeeId = staff[1].Id, Action = "Đã giải quyết", Note = "Giảm giá / tặng voucher · đền bù 100.000 ₫", CreatedAt = DateTime.Now.AddDays(-3).AddHours(5) });
 
         db.Feedbacks.AddRange(f1, f2, f3, f4, f5);
+        db.SaveChanges();
+
+        BackfillLoyalty(db);
+        SeedDemoVouchers(db, includeSample);
+    }
+
+    /// <summary>Tích điểm cho các lượt ghé có trước khi bật tính năng (chỉ chạy một lần).</summary>
+    static void BackfillLoyalty(AppDbContext db)
+    {
+        if (db.LoyaltyTransactions.Any()) return;
+
+        var visits = db.Visits
+            .OrderBy(v => v.VisitDate)
+            .Select(v => new { v.Id, v.CustomerId, v.VisitDate, v.Amount })
+            .ToList();
+        foreach (var v in visits)
+        {
+            var points = Loyalty.PointsFor(v.Amount);
+            if (points <= 0) continue;
+            db.LoyaltyTransactions.Add(new LoyaltyTransaction
+            {
+                CustomerId = v.CustomerId,
+                Points = points,
+                Kind = PointKinds.Earn,
+                Note = $"Tích bù lượt ghé {v.VisitDate:dd/MM/yyyy}",
+                VisitId = v.Id,
+                CreatedAt = v.VisitDate,
+            });
+        }
+        db.SaveChanges();
+    }
+
+    /// <summary>Voucher mẫu để thấy ngay màn hình ưu đãi khi chạy dữ liệu demo.</summary>
+    static void SeedDemoVouchers(AppDbContext db, bool includeSample)
+    {
+        if (!includeSample || db.Vouchers.Any()) return;
+        var an = db.Customers.FirstOrDefault(c => c.Phone == "0901234567");
+        var cuong = db.Customers.FirstOrDefault(c => c.Phone == "0923456789");
+        if (an is null || cuong is null) return;
+
+        var staffId = db.Employees.Where(e => e.Role == Roles.Staff).Select(e => (int?)e.Id).FirstOrDefault();
+        db.Vouchers.AddRange(
+            new Voucher
+            {
+                CustomerId = an.Id, Code = Loyalty.NewCode(), Title = "Voucher khách quen 10%",
+                DiscountType = DiscountTypes.Percent, Value = 10, MinSpend = 200_000m,
+                Source = VoucherSources.Manual, ExpiresAt = DateTime.Today.AddDays(45),
+                Note = "Quản lý phát cho khách thân thiết",
+            },
+            new Voucher
+            {
+                CustomerId = cuong.Id, Code = Loyalty.NewCode(), Title = "Giảm 100.000 ₫ cho tiệc nhóm",
+                DiscountType = DiscountTypes.Amount, Value = 100_000m, MinSpend = 500_000m,
+                Source = VoucherSources.Feedback, ExpiresAt = DateTime.Today.AddDays(20),
+                Note = "Đền bù sau phản hồi phục vụ",
+            },
+            new Voucher
+            {
+                CustomerId = an.Id, Code = Loyalty.NewCode(), Title = "Voucher đã dùng 50.000 ₫",
+                DiscountType = DiscountTypes.Amount, Value = 50_000m,
+                Status = VoucherStatus.Used, Source = VoucherSources.Points,
+                IssuedAt = DateTime.Today.AddDays(-30), ExpiresAt = DateTime.Today.AddDays(60),
+                UsedAt = DateTime.Today.AddDays(-5), UsedByEmployeeId = staffId,
+                Note = "Khách đã dùng khi ghé quán",
+            });
         db.SaveChanges();
     }
 }
