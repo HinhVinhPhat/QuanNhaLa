@@ -4,6 +4,8 @@ public static class Roles
 {
     public const string Manager = "Manager";
     public const string Staff = "Staff";
+    /// <summary>Tài khoản khách hàng tự đăng ký, chỉ dùng trong khu vực /CustomerPortal.</summary>
+    public const string Customer = "Customer";
 }
 
 /// <summary>Tên claim riêng dùng chung giữa lúc đăng nhập và middleware.</summary>
@@ -103,6 +105,7 @@ public static class Labels
         ["Zalo"] = "Zalo",
         ["GoogleMaps"] = "Google Maps",
         ["Referral"] = "Người quen giới thiệu",
+        ["Online"] = "Tự đăng ký",
         ["Other"] = "Khác",
     };
 
@@ -136,6 +139,7 @@ public static class Labels
         ["Facebook"] = "Facebook",
         ["Zalo"] = "Zalo",
         ["Google"] = "Google Maps",
+        ["Portal"] = "Ứng dụng khách hàng",
         ["Other"] = "Khác",
     };
 

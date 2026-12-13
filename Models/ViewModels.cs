@@ -74,6 +74,52 @@ public class CustomerForm
     public int? AssignedToId { get; set; }
 }
 
+public class CustomerRegisterVm
+{
+    [Required(ErrorMessage = "Vui lòng nhập họ tên"), StringLength(100)]
+    public string FullName { get; set; } = "";
+
+    [Required(ErrorMessage = "Vui lòng nhập số điện thoại")]
+    [RegularExpression(@"^0\d{9,10}$", ErrorMessage = "Số điện thoại phải bắt đầu bằng 0 và có 10-11 chữ số")]
+    public string Phone { get; set; } = "";
+
+    [EmailAddress(ErrorMessage = "Email không hợp lệ"), StringLength(100)]
+    public string? Email { get; set; }
+
+    [Required(ErrorMessage = "Vui lòng nhập mật khẩu")]
+    [MinLength(6, ErrorMessage = "Mật khẩu tối thiểu 6 ký tự")]
+    public string Password { get; set; } = "";
+
+    [Compare(nameof(Password), ErrorMessage = "Mật khẩu nhập lại không khớp")]
+    public string Confirm { get; set; } = "";
+}
+
+public class CustomerPortalVm
+{
+    public Customer Customer { get; set; } = null!;
+    public int Points { get; set; }
+    public int VisitCount { get; set; }
+    public decimal TotalSpent { get; set; }
+    public List<Voucher> Vouchers { get; set; } = new();
+    public List<Visit> Visits { get; set; } = new();
+    public List<Feedback> Feedbacks { get; set; } = new();
+    public string Tier => Helpers.CustomerTier.Of(VisitCount, TotalSpent);
+}
+
+public class CustomerFeedbackVm
+{
+    public string Type { get; set; } = FeedbackTypes.Suggestion;
+
+    [Required(ErrorMessage = "Vui lòng nhập nội dung phản hồi"), StringLength(2000)]
+    public string Content { get; set; } = "";
+
+    [Range(1, 5, ErrorMessage = "Điểm từ 1 đến 5")]
+    public int? Rating { get; set; }
+
+    public int? DishId { get; set; }
+    public int? CategoryId { get; set; }
+}
+
 public class CareForm
 {
     [Range(1, int.MaxValue, ErrorMessage = "Vui lòng chọn khách hàng")]

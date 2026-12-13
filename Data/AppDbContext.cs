@@ -45,7 +45,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.Preferences).HasMaxLength(500);
             e.Property(x => x.Allergies).HasMaxLength(500);
             e.Property(x => x.Notes).HasMaxLength(1000);
+            e.Property(x => x.Username).HasMaxLength(50);
+            e.Property(x => x.PasswordHash).HasMaxLength(300);
+            e.Ignore(x => x.HasAccount);
             e.HasIndex(x => x.Phone).IsUnique();
+            e.HasIndex(x => x.Username).IsUnique().HasFilter("[Username] IS NOT NULL");
             e.HasIndex(x => x.FullName);
             e.HasOne(x => x.AssignedTo).WithMany().HasForeignKey(x => x.AssignedToId)
                 .OnDelete(DeleteBehavior.Restrict);

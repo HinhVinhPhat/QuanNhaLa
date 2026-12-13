@@ -45,8 +45,26 @@ builder.Services
         {
             var db = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
             var idText = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (!int.TryParse(idText, out var employeeId) ||
-                !await db.Employees.AnyAsync(e => e.Id == employeeId && e.IsActive))
+            if (!int.TryParse(idText, out var accountId))
+            {
+                context.RejectPrincipal();
+                await context.HttpContext.SignOutAsync();
+                return;
+            }
+
+            // Khách hàng dùng chung cookie nhưng chỉ được vào khu vực /CustomerPortal.
+            if (context.Principal?.IsInRole(Roles.Customer) == true)
+            {
+                if (!await db.Customers.AnyAsync(c => c.Id == accountId && c.IsActive && c.PasswordHash != null))
+                {
+                    context.RejectPrincipal();
+                    await context.HttpContext.SignOutAsync();
+                }
+                return;
+            }
+
+            var employeeId = accountId;
+            if (!await db.Employees.AnyAsync(e => e.Id == employeeId && e.IsActive))
             {
                 context.RejectPrincipal();
                 await context.HttpContext.SignOutAsync();
@@ -76,6 +94,20 @@ builder.Services
                 session.LastSeenAt = DateTime.Now;
                 await db.SaveChangesAsync();
             }
+        };
+
+        // Khách chưa đăng nhập mà vào khu vực khách hàng thì về trang đăng nhập của khách.
+        options.Events.OnRedirectToLogin = context =>
+        {
+            if (context.Request.Path.StartsWithSegments("/CustomerPortal"))
+            {
+                context.Response.Redirect("/CustomerPortal/Login");
+            }
+            else
+            {
+                context.Response.Redirect(context.RedirectUri);
+            }
+            return Task.CompletedTask;
         };
     })
     .AddCookie(AccountClaims.TwoFactorScheme, options =>
@@ -111,6 +143,25 @@ app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRouting();
 app.UseAuthentication();
+
+// Tài khoản khách hàng chỉ được dùng khu vực /CustomerPortal, không vào được màn hình nội bộ.
+app.Use(async (context, next) =>
+{
+    if (context.User.IsInRole(Roles.Customer))
+    {
+        var path = context.Request.Path;
+        var allowed = path.StartsWithSegments("/CustomerPortal")
+            || path.StartsWithSegments("/Account/Logout")
+            || path.StartsWithSegments("/Home/StatusCode")
+            || path.StartsWithSegments("/Home/Error");
+        if (!allowed)
+        {
+            context.Response.Redirect("/CustomerPortal");
+            return;
+        }
+    }
+    await next();
+});
 
 // Tài khoản mới / vừa được đặt lại mật khẩu phải đổi mật khẩu trước khi dùng tiếp.
 app.Use(async (context, next) =>

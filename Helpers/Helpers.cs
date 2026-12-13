@@ -73,4 +73,8 @@ public static class UserExtensions
         int.Parse(user.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
     public static bool IsManager(this ClaimsPrincipal user) => user.IsInRole(Roles.Manager);
+    public static bool IsCustomer(this ClaimsPrincipal user) => user.IsInRole(Roles.Customer);
+
+    public static int GetCustomerId(this ClaimsPrincipal user) =>
+        int.Parse(user.FindFirstValue(ClaimTypes.NameIdentifier)!);
 }

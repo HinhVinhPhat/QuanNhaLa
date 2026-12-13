@@ -1,0 +1,175 @@
+@model CustomerPortalVm
+@{
+    Layout = "_CustomerLayout";
+    ViewData["Title"] = "Tài khoản của tôi";
+    var c = Model.Customer;
+    var usable = Model.Vouchers.Count(v => v.IsUsable);
+}
+<div class="mb-6 flex flex-wrap items-start justify-between gap-3">
+    <div>
+        <h1 class="qnl-h1">Xin chào, @c.FullName</h1>
+        <p class="qnl-muted mt-1">
+            <i class="bi bi-phone"></i> @c.Phone
+            @if (!string.IsNullOrWhiteSpace(c.Email))
+            {
+                <span class="mx-1 text-slate-300">·</span> <i class="bi bi-envelope"></i> @c.Email
+            }
+        </p>
+    </div>
+    <div class="flex items-center gap-2">
+        <span class="qnl-badge @CustomerTier.Tone(Model.Tier)"><i class="bi bi-award"></i> @Model.Tier</span>
+        <a class="qnl-btn qnl-btn-primary qnl-btn-sm" asp-action="Feedback"><i class="bi bi-chat-square-heart"></i> Gửi phản hồi</a>
+    </div>
+</div>
+
+<div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <div class="qnl-card">
+        <div class="qnl-card-body">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-medium text-slate-500">Điểm tích lũy</span>
+                <span class="grid h-8 w-8 place-items-center rounded-lg bg-brand-50 text-brand-600"><i class="bi bi-stars"></i></span>
+            </div>
+            <div class="mt-2 text-2xl font-bold text-slate-900">@Model.Points</div>
+            <div class="mt-1 text-xs text-slate-400">Tích điểm mỗi lần ghé quán</div>
+        </div>
+    </div>
+    <div class="qnl-card">
+        <div class="qnl-card-body">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-medium text-slate-500">Số lần ghé</span>
+                <span class="grid h-8 w-8 place-items-center rounded-lg bg-sky-50 text-sky-600"><i class="bi bi-door-open"></i></span>
+            </div>
+            <div class="mt-2 text-2xl font-bold text-slate-900">@Model.VisitCount</div>
+            <div class="mt-1 text-xs text-slate-400">@(Model.Visits.Count == 0 ? "Chưa có lượt ghé" : "Lần gần nhất " + Fmt.Date(Model.Visits[0].VisitDate))</div>
+        </div>
+    </div>
+    <div class="qnl-card">
+        <div class="qnl-card-body">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-medium text-slate-500">Tổng chi tiêu</span>
+                <span class="grid h-8 w-8 place-items-center rounded-lg bg-amber-50 text-amber-600"><i class="bi bi-wallet2"></i></span>
+            </div>
+            <div class="mt-2 text-xl font-bold text-slate-900">@Fmt.Money(Model.TotalSpent)</div>
+            <div class="mt-1 text-xs text-slate-400">Cộng dồn các lần ghé</div>
+        </div>
+    </div>
+    <div class="qnl-card">
+        <div class="qnl-card-body">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-medium text-slate-500">Ưu đãi khả dụng</span>
+                <span class="grid h-8 w-8 place-items-center rounded-lg bg-violet-50 text-violet-600"><i class="bi bi-ticket-perforated"></i></span>
+            </div>
+            <div class="mt-2 text-2xl font-bold text-slate-900">@usable</div>
+            <div class="mt-1 text-xs text-slate-400">Xuất trình mã khi thanh toán</div>
+        </div>
+    </div>
+</div>
+
+<div class="mt-4 grid gap-4 lg:grid-cols-2">
+    <div class="qnl-card overflow-hidden">
+        <h2 class="flex items-center gap-2 border-b border-slate-100 px-5 py-4 text-sm font-bold text-slate-800">
+            <i class="bi bi-ticket-perforated text-slate-400"></i> Ưu đãi của bạn
+        </h2>
+        @if (Model.Vouchers.Count == 0)
+        {
+            <div class="px-5 py-10 text-center">
+                <i class="bi bi-ticket-perforated text-3xl text-slate-200"></i>
+                <p class="mt-2 text-sm text-slate-400">Chưa có voucher nào. Ghé quán thường xuyên để nhận ưu đãi nhé!</p>
+            </div>
+        }
+        else
+        {
+            <ul class="divide-y divide-slate-100">
+                @foreach (var v in Model.Vouchers)
+                {
+                    <li class="flex items-start gap-3 px-5 py-3.5 @(v.IsUsable ? "" : "opacity-60")">
+                        <span class="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-lg @(v.IsUsable ? "bg-brand-50 text-brand-600" : "bg-slate-100 text-slate-400")">
+                            <i class="bi bi-ticket-perforated"></i>
+                        </span>
+                        <div class="min-w-0 flex-1">
+                            <div class="text-sm font-semibold text-slate-800">@v.Title</div>
+                            <div class="mt-0.5 text-xs text-slate-500">
+                                Giảm <strong class="text-brand-700">@Labels.DiscountText(v.DiscountType, v.Value)</strong>
+                                @if (v.MinSpend > 0) { <span> · đơn từ @Fmt.Money(v.MinSpend)</span> }
+                            </div>
+                            <div class="mt-1 font-mono text-[11px] tracking-wide text-slate-400">@v.Code · hạn @Fmt.Date(v.ExpiresAt)</div>
+                        </div>
+                        <span class="qnl-badge @(v.IsUsable ? "bg-brand-50 text-brand-700" : "bg-slate-100 text-slate-500")">
+                            @(v.IsUsable ? "Dùng được" : Labels.VoucherStatusName(v.Status))
+                        </span>
+                    </li>
+                }
+            </ul>
+        }
+    </div>
+
+    <div class="qnl-card overflow-hidden">
+        <h2 class="flex items-center gap-2 border-b border-slate-100 px-5 py-4 text-sm font-bold text-slate-800">
+            <i class="bi bi-clock-history text-slate-400"></i> Lần ghé gần đây
+        </h2>
+        @if (Model.Visits.Count == 0)
+        {
+            <div class="px-5 py-10 text-center">
+                <i class="bi bi-door-open text-3xl text-slate-200"></i>
+                <p class="mt-2 text-sm text-slate-400">Chưa có lượt ghé nào được ghi nhận.</p>
+            </div>
+        }
+        else
+        {
+            <div class="overflow-x-auto">
+                <table class="qnl-table qnl-table-sm">
+                    <thead><tr><th>Ngày</th><th class="text-right">Số khách</th><th class="text-right">Hóa đơn</th></tr></thead>
+                    <tbody>
+                        @foreach (var v in Model.Visits)
+                        {
+                            <tr>
+                                <td class="whitespace-nowrap text-slate-600">@Fmt.DateTimeText(v.VisitDate)</td>
+                                <td class="text-right text-slate-500">@v.PartySize</td>
+                                <td class="text-right font-medium text-slate-700">@Fmt.Money(v.Amount)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="qnl-card mt-4 overflow-hidden">
+    <h2 class="flex items-center gap-2 border-b border-slate-100 px-5 py-4 text-sm font-bold text-slate-800">
+        <i class="bi bi-chat-square-heart text-slate-400"></i> Phản hồi của bạn
+    </h2>
+    @if (Model.Feedbacks.Count == 0)
+    {
+        <div class="px-5 py-10 text-center">
+            <p class="text-sm text-slate-400">Bạn chưa gửi phản hồi nào.</p>
+            <a class="qnl-btn qnl-btn-secondary qnl-btn-sm mt-3" asp-action="Feedback"><i class="bi bi-plus-lg"></i> Gửi phản hồi đầu tiên</a>
+        </div>
+    }
+    else
+    {
+        <ul class="divide-y divide-slate-100">
+            @foreach (var f in Model.Feedbacks)
+            {
+                <li class="px-5 py-4">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="qnl-badge @Labels.Tone(f.Type)">@Labels.FeedbackTypeName(f.Type)</span>
+                        <span class="qnl-badge @Labels.Tone(f.Status)">@Labels.StatusName(f.Status)</span>
+                        @if (f.Rating is int r)
+                        {
+                            <span class="text-xs text-amber-500">@Stars.Of(r)</span>
+                        }
+                        <span class="ml-auto text-xs text-slate-400">@Fmt.DateTimeText(f.CreatedAt)</span>
+                    </div>
+                    <p class="mt-2 text-sm text-prewrap text-slate-600">@f.Content</p>
+                    @if (!string.IsNullOrWhiteSpace(f.Resolution))
+                    {
+                        <div class="mt-2 rounded-xl border border-brand-200 bg-brand-50/60 px-3 py-2 text-xs text-brand-800">
+                            <strong>Quán phản hồi:</strong> <span class="text-prewrap">@f.Resolution</span>
+                        </div>
+                    }
+                </li>
+            }
+        </ul>
+    }
+</div>

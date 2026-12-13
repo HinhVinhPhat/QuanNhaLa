@@ -125,6 +125,14 @@ public class Customer
     public DateTime CreatedAt { get; set; } = DateTime.Now;
     public bool IsActive { get; set; } = true;
 
+    /// <summary>Tên đăng nhập của tài khoản khách (thường là số điện thoại); null nếu chưa có tài khoản.</summary>
+    public string? Username { get; set; }
+    /// <summary>Mật khẩu đã băm; null nếu khách chưa tự đăng ký tài khoản.</summary>
+    public string? PasswordHash { get; set; }
+    public DateTime? AccountCreatedAt { get; set; }
+
+    public bool HasAccount => !string.IsNullOrEmpty(PasswordHash);
+
     public int? AssignedToId { get; set; }
     public Employee? AssignedTo { get; set; }
 

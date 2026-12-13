@@ -68,6 +68,7 @@ public static class DbSeeder
         // CSDL cũ có lượt ghé nhưng chưa có điểm: tích bù một lần.
         BackfillLoyalty(db);
         SeedDemoVouchers(db, includeSample);
+        SeedDemoCustomerAccount(db, includeSample);
 
         if (!includeSample || db.Customers.Any()) return;
 
@@ -204,6 +205,19 @@ public static class DbSeeder
 
         BackfillLoyalty(db);
         SeedDemoVouchers(db, includeSample);
+    }
+
+    /// <summary>Tạo tài khoản khách mẫu để thử khu vực khách hàng (mật khẩu 123456).</summary>
+    static void SeedDemoCustomerAccount(AppDbContext db, bool includeSample)
+    {
+        if (!includeSample) return;
+        var an = db.Customers.FirstOrDefault(c => c.Phone == "0901234567");
+        if (an is null || an.PasswordHash is not null) return;
+
+        an.Username = an.Phone;
+        an.PasswordHash = PasswordHelper.Hash("123456");
+        an.AccountCreatedAt = DateTime.Now;
+        db.SaveChanges();
     }
 
     /// <summary>Tích điểm cho các lượt ghé có trước khi bật tính năng (chỉ chạy một lần).</summary>

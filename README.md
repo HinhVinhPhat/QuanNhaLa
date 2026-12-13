@@ -42,6 +42,10 @@ Web ASP.NET Core MVC (.NET 10) + SQL Server (EF Core) cho một quán ăn.
   Mỗi khách hàng cũng có tab **Nhật ký** riêng trong trang chi tiết.
 - **Khôi phục dữ liệu** (`/Recycle`, chỉ quản lý): xem và khôi phục khách đã ngừng chăm sóc, mở khóa lại tài khoản nhân viên
   đã bị khóa; thao tác khôi phục được ghi nhật ký (dữ liệu không bị xóa cứng).
+- **Tài khoản khách hàng** (`/CustomerPortal`): khách tự đăng ký bằng số điện thoại + mật khẩu, đăng nhập để xem
+  điểm tích lũy, hạng khách, lịch sử ghé, voucher còn dùng được và **gửi phản hồi** trực tiếp vào hàng đợi của quán
+  (tự tạo thông báo cho quản lý, khiếu nại hạn 24 giờ). Hồ sơ đã có do quán tạo chỉ được liên kết khi email trùng;
+  tài khoản khách chỉ truy cập được khu vực khách hàng.
 - **Tổng quan**: số liệu chính, doanh thu 6 tháng, top khách, sinh nhật sắp tới, việc của tôi, phản hồi cần xử lý.
 - **Phân quyền**: Quản lý (thêm/sửa nhân viên, khóa/mở khóa, đặt lại mật khẩu, phân công phản hồi, xem nhật ký)
   và Nhân viên. Không thể tự khóa tài khoản hoặc tự hạ quyền của chính mình; luôn phải còn ít nhất một quản lý đang hoạt động.
@@ -62,6 +66,8 @@ Web ASP.NET Core MVC (.NET 10) + SQL Server (EF Core) cho một quán ăn.
   Người dùng thu hồi phiên của mình hoặc tất cả thiết bị khác; quản lý xem được phiên của mọi nhân viên và thu hồi.
   Phiên bị thu hồi mất hiệu lực ngay ở request kế tiếp.
 - Nhân viên bị khóa hoặc phiên bị thu hồi sẽ bị đăng xuất ở request kế tiếp.
+- Tài khoản khách hàng dùng chung cơ chế cookie nhưng bị **giới hạn trong `/CustomerPortal`**; mọi trang quản trị
+  đều chặn và chuyển khách về trang chủ khu vực khách hàng. Đăng nhập khách cũng bị chặn dò mật khẩu như nhân viên.
 
 ## Chạy thử
 
@@ -103,6 +109,7 @@ Mở http://localhost:5100. SQL Server chạy trong container riêng (cổng ngo
 |---|---|
 | `quanly` | Quản lý |
 | `nhanvien1`, `nhanvien2` | Nhân viên |
+| `0901234567` (khách mẫu Nguyễn Văn An) | Khách hàng |
 
 **Đổi mật khẩu ngay khi dùng thật**, và đặt `"SeedSampleData": false` trong `appsettings.json`
 để không nạp khách hàng mẫu (3 tài khoản trên vẫn được tạo khi CSDL chưa có nhân viên nào).

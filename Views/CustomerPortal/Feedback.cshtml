@@ -1,0 +1,71 @@
+@model CustomerFeedbackVm
+@{
+    Layout = "_CustomerLayout";
+    ViewData["Title"] = "Gửi phản hồi";
+    var dishes = ViewBag.Dishes as List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> ?? new();
+    var categories = ViewBag.Categories as List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> ?? new();
+}
+<div class="mx-auto max-w-3xl">
+    <div class="mb-5">
+        <a class="qnl-link text-sm" asp-action="Index"><i class="bi bi-arrow-left"></i> Tài khoản của tôi</a>
+        <h1 class="qnl-h1 mt-1">Gửi phản hồi cho quán</h1>
+        <p class="qnl-muted mt-1">Khiếu nại được ưu tiên xử lý trong 24 giờ. Cảm ơn bạn đã giúp quán phục vụ tốt hơn.</p>
+    </div>
+
+    <div class="qnl-card">
+        <div class="qnl-card-body">
+            <form asp-action="Feedback" method="post" class="space-y-4">
+                <div asp-validation-summary="ModelOnly" class="empty:hidden rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700"></div>
+
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div>
+                        <label asp-for="Type" class="qnl-label">Loại phản hồi</label>
+                        <select asp-for="Type" class="qnl-input">
+                            @foreach (var t in Labels.FeedbackType) { <option value="@t.Key">@t.Value</option> }
+                        </select>
+                    </div>
+                    <div>
+                        <label asp-for="Rating" class="qnl-label">Điểm hài lòng</label>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            @for (var s = 1; s <= 5; s++)
+                            {
+                                var sid = "cust-rating-" + s;
+                                <input type="radio" class="peer sr-only" asp-for="Rating" value="@s" id="@sid" />
+                                <label class="grid h-10 w-10 cursor-pointer place-items-center rounded-xl border border-slate-200 bg-white text-slate-300 transition hover:border-amber-300 hover:text-amber-400 peer-checked:border-amber-300 peer-checked:bg-amber-50 peer-checked:text-amber-500" for="@sid" title="@s sao">
+                                    <i class="bi bi-star-fill"></i><span class="sr-only">@s sao</span>
+                                </label>
+                            }
+                        </div>
+                        <span asp-validation-for="Rating" class="mt-1 block text-xs text-rose-600"></span>
+                    </div>
+                </div>
+
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div>
+                        <label asp-for="DishId" class="qnl-label">Món liên quan</label>
+                        <select asp-for="DishId" class="qnl-input" asp-items="dishes">
+                            <option value="">— Không liên quan món nào —</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label asp-for="CategoryId" class="qnl-label">Nhóm vấn đề</label>
+                        <select asp-for="CategoryId" class="qnl-input" asp-items="categories">
+                            <option value="">— Chưa phân loại —</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label asp-for="Content" class="qnl-label">Nội dung <span class="text-rose-500">*</span></label>
+                    <textarea asp-for="Content" class="qnl-textarea" rows="5" maxlength="2000" placeholder="Bạn muốn góp ý điều gì? Càng chi tiết càng giúp quán xử lý nhanh hơn."></textarea>
+                    <span asp-validation-for="Content" class="mt-1 block text-xs text-rose-600"></span>
+                </div>
+
+                <div class="flex flex-wrap gap-2 border-t border-slate-100 pt-5">
+                    <button class="qnl-btn qnl-btn-primary" type="submit"><i class="bi bi-send"></i> Gửi phản hồi</button>
+                    <a class="qnl-btn qnl-btn-ghost" asp-action="Index">Hủy</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
