@@ -46,6 +46,9 @@ public class Notification
     public int Id { get; set; }
     public int? EmployeeId { get; set; }
     public Employee? Employee { get; set; }
+    /// <summary>Thông báo gửi cho tài khoản khách hàng (nếu có).</summary>
+    public int? CustomerId { get; set; }
+    public Customer? Customer { get; set; }
     public string Title { get; set; } = "";
     public string Message { get; set; } = "";
     public string? Url { get; set; }
@@ -130,6 +133,8 @@ public class Customer
     /// <summary>Mật khẩu đã băm; null nếu khách chưa tự đăng ký tài khoản.</summary>
     public string? PasswordHash { get; set; }
     public DateTime? AccountCreatedAt { get; set; }
+    /// <summary>Tài khoản bị khóa đăng nhập (không ảnh hưởng việc chăm sóc khách).</summary>
+    public bool AccountLocked { get; set; }
 
     public bool HasAccount => !string.IsNullOrEmpty(PasswordHash);
 

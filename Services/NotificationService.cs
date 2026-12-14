@@ -41,6 +41,38 @@ public class NotificationService(AppDbContext db, IEmailSender email)
         return true;
     }
 
+    /// <summary>Gửi thông báo trong ứng dụng cho một tài khoản khách hàng (kèm email nếu có).</summary>
+    public async Task<bool> NotifyCustomerAsync(int customerId, string title, string message,
+        string? url, string kind, string? dedupeKey = null, bool sendEmail = true)
+    {
+        var customer = await db.Customers.AsNoTracking().FirstOrDefaultAsync(c => c.Id == customerId);
+        if (customer is null || !customer.HasAccount) return false;
+
+        if (dedupeKey is not null &&
+            await db.Notifications.AnyAsync(n => n.CustomerId == customerId && n.DedupeKey == dedupeKey))
+            return false;
+
+        var n = new Notification
+        {
+            CustomerId = customerId,
+            Title = title,
+            Message = message,
+            Url = url,
+            Kind = kind,
+            DedupeKey = dedupeKey,
+        };
+        db.Notifications.Add(n);
+        await db.SaveChangesAsync();
+
+        if (sendEmail && !string.IsNullOrWhiteSpace(customer.Email) &&
+            await email.SendAsync(customer.Email, "[Quán Nhà Lá] " + title, message))
+        {
+            n.EmailedAt = DateTime.Now;
+            await db.SaveChangesAsync();
+        }
+        return true;
+    }
+
     public async Task<int> NotifyManagersAsync(string title, string message, string? url,
         string kind, string dedupePrefix, bool sendEmail = true)
     {

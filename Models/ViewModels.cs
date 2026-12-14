@@ -103,6 +103,7 @@ public class CustomerPortalVm
     public List<Voucher> Vouchers { get; set; } = new();
     public List<Visit> Visits { get; set; } = new();
     public List<Feedback> Feedbacks { get; set; } = new();
+    public int UnreadNotifications { get; set; }
     public string Tier => Helpers.CustomerTier.Of(VisitCount, TotalSpent);
 }
 
@@ -270,6 +271,32 @@ public class CustomerImportVm
     public int Imported { get; set; }
     public int Skipped { get; set; }
     public List<string> Errors { get; set; } = new();
+}
+
+public class CustomerAccountItem
+{
+    public int Id { get; set; }
+    public string FullName { get; set; } = "";
+    public string Phone { get; set; } = "";
+    public string? Email { get; set; }
+    public string? Username { get; set; }
+    public bool AccountLocked { get; set; }
+    public bool IsActive { get; set; }
+    public bool IsEmailVerified { get; set; }
+    public DateTime? AccountCreatedAt { get; set; }
+}
+
+public class CustomerAccountListVm
+{
+    public List<CustomerAccountItem> Items { get; set; } = new();
+    public string? Q { get; set; }
+    public string Status { get; set; } = "all";
+    public int Page { get; set; } = 1;
+    public int TotalPages { get; set; } = 1;
+    public int Total { get; set; }
+    public int LockedCount { get; set; }
+    public int UnverifiedCount { get; set; }
+    public int AllCount { get; set; }
 }
 
 public class CustomerDetailVm

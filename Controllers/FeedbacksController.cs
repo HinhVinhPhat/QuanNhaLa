@@ -241,6 +241,20 @@ public class FeedbacksController(AppDbContext db, NotificationService notify) : 
 
         AddLog(f, Labels.StatusName(status), logNote);
         await db.SaveChangesAsync();
+
+        if (resolving && f.CustomerId is int customerId)
+        {
+            var text = f.Resolution ?? "Quán đã xử lý phản hồi của bạn.";
+            await notify.NotifyCustomerAsync(
+                customerId,
+                "Phản hồi của bạn đã được giải quyết",
+                (text.Length > 300 ? text[..300] + "…" : text) +
+                " Bạn có thể xem chi tiết trong mục Phản hồi của ứng dụng.",
+                "/CustomerPortal/Notifications",
+                NotificationKinds.Feedback,
+                $"fb-resolved-{f.Id}");
+        }
+
         return Back(id, ok: "Đã chuyển sang: " + Labels.StatusName(status));
     }
 

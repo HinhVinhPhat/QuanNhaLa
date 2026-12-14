@@ -1,14 +1,16 @@
 using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using QuanNhaLa.Data;
 using QuanNhaLa.Helpers;
 using QuanNhaLa.Models;
+using QuanNhaLa.Services;
 
 namespace QuanNhaLa.Controllers;
 
-public class CustomersController(AppDbContext db) : Controller
+public class CustomersController(AppDbContext db, NotificationService notify) : Controller
 {
     const int PageSize = 15;
     static readonly Regex PhoneNoise = new(@"[\s.\-()]", RegexOptions.Compiled);
@@ -298,6 +300,150 @@ public class CustomersController(AppDbContext db) : Controller
                 .Where(a => a.Entity == "Customer" && a.EntityId == id)
                 .OrderByDescending(a => a.CreatedAt).Take(30).ToListAsync(),
         });
+    }
+
+    // ---- Quản lý tài khoản khách hàng ----
+
+    /// <summary>Danh sách tài khoản khách để khóa/mở và đặt lại mật khẩu.</summary>
+    [Authorize(Roles = Roles.Manager)]
+    [HttpGet]
+    public async Task<IActionResult> Accounts(string? q, string status = "all", int page = 1)
+    {
+        const int pageSize = 20;
+        q = q?.Trim();
+        var all = db.Customers.Where(c => c.PasswordHash != null);
+
+        var vm = new CustomerAccountListVm
+        {
+            Q = q,
+            Status = status,
+            AllCount = await all.CountAsync(),
+            LockedCount = await all.CountAsync(c => c.AccountLocked),
+            UnverifiedCount = await all.CountAsync(c => c.EmailVerifiedAt == null),
+        };
+
+        var query = all;
+        if (!string.IsNullOrWhiteSpace(q))
+            query = query.Where(c => c.FullName.Contains(q) || c.Phone.Contains(q) ||
+                                     (c.Email != null && c.Email.Contains(q)));
+        query = status switch
+        {
+            "locked" => query.Where(c => c.AccountLocked),
+            "unverified" => query.Where(c => c.EmailVerifiedAt == null),
+            "active" => query.Where(c => !c.AccountLocked),
+            _ => query,
+        };
+        if (status is not ("all" or "active" or "locked" or "unverified")) status = "all";
+
+        vm.Total = await query.CountAsync();
+        vm.TotalPages = Math.Max(1, (int)Math.Ceiling(vm.Total / (double)pageSize));
+        page = Math.Clamp(page, 1, vm.TotalPages);
+        vm.Page = page;
+        vm.Items = await query.OrderBy(c => c.FullName)
+            .Skip((page - 1) * pageSize).Take(pageSize)
+            .Select(c => new CustomerAccountItem
+            {
+                Id = c.Id,
+                FullName = c.FullName,
+                Phone = c.Phone,
+                Email = c.Email,
+                Username = c.Username,
+                AccountLocked = c.AccountLocked,
+                IsActive = c.IsActive,
+                IsEmailVerified = c.EmailVerifiedAt != null,
+                AccountCreatedAt = c.AccountCreatedAt,
+            })
+            .ToListAsync();
+        return View(vm);
+    }
+
+    /// <summary>Nhân viên tạo tài khoản hộ khách (khách chưa tự đăng ký).</summary>
+    [HttpPost]
+    public async Task<IActionResult> CreateAccount(int id, string? password)
+    {
+        var c = await db.Customers.FindAsync(id);
+        if (c is null) return NotFound();
+        if (c.HasAccount)
+            return AccountBack(id, err: "Khách này đã có tài khoản");
+        if (!c.IsActive)
+            return AccountBack(id, err: "Khách đã ngừng chăm sóc, không thể tạo tài khoản");
+
+        if (string.IsNullOrWhiteSpace(password) || password.Length < 6 || password.Length > 100)
+            return AccountBack(id, err: "Mật khẩu phải từ 6 đến 100 ký tự");
+        if (await db.Customers.AnyAsync(x => x.Id != id && x.Username == c.Phone))
+            return AccountBack(id, err: "Số điện thoại này đã được dùng làm tên đăng nhập");
+
+        c.Username = c.Phone;
+        c.PasswordHash = PasswordHelper.Hash(password);
+        c.AccountCreatedAt = DateTime.Now;
+        c.AccountLocked = false;
+        Audit.Log(db, User.GetEmployeeId(), "Tạo tài khoản khách", "Customer", c.Id, c.Username);
+        await db.SaveChangesAsync();
+
+        await notify.NotifyCustomerAsync(
+            c.Id,
+            "Tài khoản của bạn đã sẵn sàng",
+            "Quán đã tạo tài khoản cho bạn. Dùng số điện thoại và mật khẩu quán cung cấp để đăng nhập, " +
+            "sau đó nên đổi mật khẩu trong mục Hồ sơ.",
+            "/CustomerPortal",
+            NotificationKinds.System);
+
+        return AccountBack(id, ok: $"Đã tạo tài khoản cho {c.FullName}");
+    }
+
+    /// <summary>Quản lý đặt lại mật khẩu cho tài khoản khách.</summary>
+    [Authorize(Roles = Roles.Manager)]
+    [HttpPost]
+    public async Task<IActionResult> ResetAccountPassword(int id, string? newPassword)
+    {
+        var c = await db.Customers.FindAsync(id);
+        if (c is null) return NotFound();
+        if (!c.HasAccount)
+            return AccountBack(id, err: "Khách này chưa có tài khoản");
+
+        if (string.IsNullOrWhiteSpace(newPassword) || newPassword.Length < 6 || newPassword.Length > 100)
+            return AccountBack(id, err: "Mật khẩu mới phải từ 6 đến 100 ký tự");
+
+        c.PasswordHash = PasswordHelper.Hash(newPassword);
+        c.PasswordResetTokenHash = null;
+        c.PasswordResetExpiresAt = null;
+        Audit.Log(db, User.GetEmployeeId(), "Đặt lại mật khẩu khách", "Customer", c.Id, c.Username);
+        await db.SaveChangesAsync();
+
+        await notify.NotifyCustomerAsync(
+            c.Id,
+            "Mật khẩu đã được đặt lại",
+            "Quán đã đặt lại mật khẩu tài khoản của bạn. Hãy liên hệ quán để nhận mật khẩu mới.",
+            "/CustomerPortal",
+            NotificationKinds.System);
+
+        return AccountBack(id, ok: $"Đã đặt lại mật khẩu cho {c.FullName}. Hãy thông báo mật khẩu mới cho khách.");
+    }
+
+    /// <summary>Khóa/mở đăng nhập của tài khoản khách, không ảnh hưởng hồ sơ chăm sóc.</summary>
+    [Authorize(Roles = Roles.Manager)]
+    [HttpPost]
+    public async Task<IActionResult> ToggleAccountLock(int id)
+    {
+        var c = await db.Customers.FindAsync(id);
+        if (c is null) return NotFound();
+        if (!c.HasAccount)
+            return AccountBack(id, err: "Khách này chưa có tài khoản");
+
+        c.AccountLocked = !c.AccountLocked;
+        Audit.Log(db, User.GetEmployeeId(), c.AccountLocked ? "Khóa tài khoản khách" : "Mở khóa tài khoản khách",
+            "Customer", c.Id, c.Username);
+        await db.SaveChangesAsync();
+        return AccountBack(id, ok: c.AccountLocked
+            ? "Đã khóa đăng nhập của tài khoản khách"
+            : "Đã mở khóa đăng nhập của tài khoản khách");
+    }
+
+    IActionResult AccountBack(int id, string? ok = null, string? err = null)
+    {
+        if (ok is not null) TempData["Ok"] = ok;
+        if (err is not null) TempData["Err"] = err;
+        return RedirectToAction(nameof(Details), new { id });
     }
 
     [HttpGet]

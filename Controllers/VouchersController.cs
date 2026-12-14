@@ -5,10 +5,11 @@ using Microsoft.EntityFrameworkCore;
 using QuanNhaLa.Data;
 using QuanNhaLa.Helpers;
 using QuanNhaLa.Models;
+using QuanNhaLa.Services;
 
 namespace QuanNhaLa.Controllers;
 
-public class VouchersController(AppDbContext db) : Controller
+public class VouchersController(AppDbContext db, NotificationService notify) : Controller
 {
     const int PageSize = 20;
 
@@ -99,6 +100,8 @@ public class VouchersController(AppDbContext db) : Controller
             $"{v.Code} · {v.Title} · khách #{v.CustomerId}");
         await db.SaveChangesAsync();
 
+        await NotifyNewVoucherAsync(v);
+
         TempData["Ok"] = $"Đã phát voucher {v.Code}";
         return RedirectToAction(nameof(Index));
     }
@@ -171,9 +174,22 @@ public class VouchersController(AppDbContext db) : Controller
             $"{Loyalty.RedeemPoints} điểm → voucher {v.Code} ({v.Title})");
         await db.SaveChangesAsync();
 
+        await NotifyNewVoucherAsync(v);
+
         TempData["Ok"] = $"Đã đổi {Loyalty.RedeemPoints} điểm, phát voucher {v.Code}";
         return RedirectToAction("Details", "Customers", new { id = customerId });
     }
+
+    async Task NotifyNewVoucherAsync(Voucher v) =>
+        await notify.NotifyCustomerAsync(
+            v.CustomerId,
+            "Bạn nhận được ưu đãi mới",
+            $"{v.Title} · giảm {Labels.DiscountText(v.DiscountType, v.Value)}" +
+            (v.MinSpend > 0 ? $" cho đơn từ {Fmt.Money(v.MinSpend)}" : "") +
+            $". Mã {v.Code}, hạn dùng {v.ExpiresAt:dd/MM/yyyy}.",
+            "/CustomerPortal",
+            NotificationKinds.Voucher,
+            $"voucher-new-{v.Id}");
 
     async Task ExpireOverdueAsync()
     {

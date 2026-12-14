@@ -37,6 +37,9 @@ Web ASP.NET Core MVC (.NET 10) + SQL Server (EF Core) cho một quán ăn.
   đến hạn, sinh nhật trong 3 ngày tới, voucher sắp hết hạn; báo khi có phản hồi mới hoặc được phân công.
   Chống trùng theo từng việc/ngày; gửi thêm **email SMTP** nếu cấu hình `Email:*` (chưa cấu hình thì chỉ ghi log,
   thông báo trong ứng dụng vẫn hoạt động). Nhân viên có trường email nhận thông báo.
+- **Thông báo cho khách hàng**: khách có tài khoản nhận thông báo trong khu vực `/CustomerPortal` khi phản hồi được
+  giải quyết, khi được phát voucher mới, khi voucher sắp hết hạn và khi tài khoản được tạo/đặt lại mật khẩu.
+  Khách xem danh sách, đánh dấu đã đọc từng thông báo hoặc tất cả; số chưa đọc hiện trên chuông ở thanh menu.
 - **Nhật ký thay đổi** (`/Audit`, chỉ quản lý): ai đã thêm/sửa/khóa khách hàng, nhân viên, phản hồi, danh mục...,
   lọc theo loại dữ liệu và từ khóa. Khi sửa khách/nhân viên, nhật ký ghi rõ **giá trị trước → sau** của từng trường thay đổi.
   Mỗi khách hàng cũng có tab **Nhật ký** riêng trong trang chi tiết.
@@ -47,6 +50,9 @@ Web ASP.NET Core MVC (.NET 10) + SQL Server (EF Core) cho một quán ăn.
   (tự tạo thông báo cho quản lý, khiếu nại hạn 24 giờ). Khách tự cập nhật hồ sơ, đổi mật khẩu, **quên mật khẩu**
   qua email, **xác minh email**, tự **đổi 100 điểm lấy voucher** và gửi lại email xác minh. Hồ sơ đã có do quán tạo
   chỉ được liên kết khi email trùng; tài khoản khách chỉ truy cập được khu vực khách hàng.
+- **Quản lý tài khoản khách** (`/Customers/Accounts`, chỉ quản lý): danh sách tài khoản khách, lọc theo đang hoạt động /
+  đang khóa / email chưa xác minh. Nhân viên có thể tạo tài khoản hộ (mật khẩu ban đầu do quán đặt); quản lý có thể
+  đặt lại mật khẩu hoặc khóa/mở đăng nhập mà không ảnh hưởng hồ sơ chăm sóc. Mọi thao tác đều ghi nhật ký.
 - **Tổng quan**: số liệu chính, doanh thu 6 tháng, top khách, sinh nhật sắp tới, việc của tôi, phản hồi cần xử lý.
 - **Phân quyền**: Quản lý (thêm/sửa nhân viên, khóa/mở khóa, đặt lại mật khẩu, phân công phản hồi, xem nhật ký)
   và Nhân viên. Không thể tự khóa tài khoản hoặc tự hạ quyền của chính mình; luôn phải còn ít nhất một quản lý đang hoạt động.
@@ -69,6 +75,8 @@ Web ASP.NET Core MVC (.NET 10) + SQL Server (EF Core) cho một quán ăn.
 - Nhân viên bị khóa hoặc phiên bị thu hồi sẽ bị đăng xuất ở request kế tiếp.
 - Tài khoản khách hàng dùng chung cơ chế cookie nhưng bị **giới hạn trong `/CustomerPortal`**; mọi trang quản trị
   đều chặn và chuyển khách về trang chủ khu vực khách hàng. Đăng nhập khách cũng bị chặn dò mật khẩu như nhân viên.
+- **Khóa tài khoản khách** tách riêng khỏi trạng thái chăm sóc: khóa đăng nhập không làm mất lịch sử, điểm hay voucher.
+  Phiên đang mở bị đăng xuất ngay ở request kế tiếp; tài khoản đang khóa không xin được liên kết đặt lại mật khẩu.
 - **Khôi phục mật khẩu khách**: mã đặt lại ngẫu nhiên 256-bit, CSDL chỉ lưu bản băm, hết hạn sau 30 phút và bị xóa
   sau khi dùng. Yêu cầu quên mật khẩu luôn trả lời chung để không dò được số điện thoại/email; có chặn thử quá nhiều lần.
 - **Xác minh email**: mã xác minh cũng lưu dạng băm, hết hạn sau 2 ngày; đổi email trong hồ sơ sẽ hủy trạng thái xác minh

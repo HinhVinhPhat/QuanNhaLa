@@ -131,6 +131,9 @@ namespace QuanNhaLa.Migrations
                     b.Property<DateTime?>("AccountCreatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<bool>("AccountLocked")
+                        .HasColumnType("bit");
+
                     b.Property<string>("Address")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
@@ -538,6 +541,9 @@ namespace QuanNhaLa.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<int?>("CustomerId")
+                        .HasColumnType("int");
+
                     b.Property<string>("DedupeKey")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
@@ -573,6 +579,8 @@ namespace QuanNhaLa.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("DedupeKey");
+
+                    b.HasIndex("CustomerId", "ReadAt");
 
                     b.HasIndex("EmployeeId", "ReadAt");
 
@@ -829,10 +837,17 @@ namespace QuanNhaLa.Migrations
 
             modelBuilder.Entity("QuanNhaLa.Models.Notification", b =>
                 {
+                    b.HasOne("QuanNhaLa.Models.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
                     b.HasOne("QuanNhaLa.Models.Employee", "Employee")
                         .WithMany()
                         .HasForeignKey("EmployeeId")
                         .OnDelete(DeleteBehavior.Cascade);
+
+                    b.Navigation("Customer");
 
                     b.Navigation("Employee");
                 });

@@ -50,13 +50,21 @@ public class CustomerPortalController(
 
         var username = NormalizePhone(vm.Username);
         var customer = await db.Customers.FirstOrDefaultAsync(c => c.Username == username);
-        if (customer is null || !customer.IsActive || string.IsNullOrEmpty(customer.PasswordHash) ||
-            !PasswordHelper.Verify(vm.Password, customer.PasswordHash))
+        var passwordOk = customer is not null && !string.IsNullOrEmpty(customer.PasswordHash) &&
+                         PasswordHelper.Verify(vm.Password, customer.PasswordHash);
+        if (customer is null || !customer.IsActive || !passwordOk)
         {
             var left = throttle.Fail(key);
             ModelState.AddModelError("", left == 0
                 ? $"Sai số điện thoại hoặc mật khẩu. Tài khoản tạm khóa {LoginThrottle.LockTime.TotalMinutes:0} phút."
                 : $"Sai số điện thoại hoặc mật khẩu. Còn {left} lần thử.");
+            vm.Password = "";
+            return View(vm);
+        }
+
+        if (customer.AccountLocked)
+        {
+            ModelState.AddModelError("", "Tài khoản của bạn đang tạm khóa. Vui lòng liên hệ quán để được mở lại.");
             vm.Password = "";
             return View(vm);
         }
@@ -195,7 +203,7 @@ public class CustomerPortalController(
             customer = await db.Customers.FirstOrDefaultAsync(c =>
                 c.Email != null && c.Email.ToLower() == contact.ToLower());
 
-        if (customer is not null && customer.IsActive && customer.HasAccount &&
+        if (customer is not null && customer.IsActive && customer.HasAccount && !customer.AccountLocked &&
             !string.IsNullOrWhiteSpace(customer.Email))
         {
             throttle.Fail(key);
@@ -463,6 +471,15 @@ public class CustomerPortalController(
             $"{Loyalty.RedeemPoints} điểm → voucher {voucher.Code} ({voucher.Title})");
         await db.SaveChangesAsync();
 
+        await notify.NotifyCustomerAsync(
+            customer.Id,
+            "Đổi điểm thành công",
+            $"Bạn đã dùng {Loyalty.RedeemPoints} điểm để nhận voucher {voucher.Code}: " +
+            $"{voucher.Title}, hạn dùng {voucher.ExpiresAt:dd/MM/yyyy}.",
+            "/CustomerPortal",
+            NotificationKinds.Voucher,
+            $"voucher-new-{voucher.Id}");
+
         TempData["Ok"] = $"Đã đổi {Loyalty.RedeemPoints} điểm, bạn nhận voucher {voucher.Code}.";
         return RedirectToAction(nameof(Index));
     }
@@ -507,7 +524,58 @@ public class CustomerPortalController(
             Visits = visits.Take(10).ToList(),
             Vouchers = vouchers,
             Feedbacks = feedbacks,
+            UnreadNotifications = await db.Notifications
+                .CountAsync(n => n.CustomerId == customer.Id && n.ReadAt == null),
         });
+    }
+
+    // ---- Thông báo ----
+
+    [Authorize(Roles = Roles.Customer)]
+    [HttpGet]
+    public async Task<IActionResult> Notifications(bool unread = false)
+    {
+        var customerId = User.GetCustomerId();
+        var query = db.Notifications.AsNoTracking().Where(n => n.CustomerId == customerId);
+        if (unread) query = query.Where(n => n.ReadAt == null);
+
+        ViewData["UnreadOnly"] = unread;
+        ViewData["UnreadCount"] = await db.Notifications
+            .CountAsync(n => n.CustomerId == customerId && n.ReadAt == null);
+        return View(await query.OrderByDescending(n => n.CreatedAt).Take(200).ToListAsync());
+    }
+
+    /// <summary>Mở thông báo: đánh dấu đã đọc rồi chuyển tới trang liên quan trong khu vực khách.</summary>
+    [Authorize(Roles = Roles.Customer)]
+    [HttpGet]
+    public async Task<IActionResult> OpenNotification(int id)
+    {
+        var n = await db.Notifications.FirstOrDefaultAsync(x =>
+            x.Id == id && x.CustomerId == User.GetCustomerId());
+        if (n is null) return NotFound();
+
+        if (n.ReadAt is null)
+        {
+            n.ReadAt = DateTime.Now;
+            await db.SaveChangesAsync();
+        }
+
+        if (!string.IsNullOrWhiteSpace(n.Url) && Url.IsLocalUrl(n.Url) &&
+            n.Url.StartsWith("/CustomerPortal", StringComparison.OrdinalIgnoreCase))
+            return LocalRedirect(n.Url);
+        return RedirectToAction(nameof(Notifications));
+    }
+
+    [Authorize(Roles = Roles.Customer)]
+    [HttpPost]
+    public async Task<IActionResult> MarkAllNotificationsRead()
+    {
+        var customerId = User.GetCustomerId();
+        var now = DateTime.Now;
+        await db.Notifications.Where(n => n.CustomerId == customerId && n.ReadAt == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(n => n.ReadAt, now));
+        TempData["Ok"] = "Đã đánh dấu tất cả thông báo là đã đọc";
+        return RedirectToAction(nameof(Notifications));
     }
 
     // ---- Gửi phản hồi ----
@@ -617,7 +685,8 @@ public class CustomerPortalController(
         if (string.IsNullOrWhiteSpace(token)) return null;
         var hash = SecureTokens.Hash(token);
         return await db.Customers.FirstOrDefaultAsync(c =>
-            c.PasswordResetTokenHash == hash && c.PasswordResetExpiresAt > DateTime.Now && c.IsActive);
+            c.PasswordResetTokenHash == hash && c.PasswordResetExpiresAt > DateTime.Now &&
+            c.IsActive && !c.AccountLocked);
     }
 
     async Task SendEmailVerificationAsync(Customer customer)

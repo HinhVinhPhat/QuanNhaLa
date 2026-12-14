@@ -1,5 +1,10 @@
+@using Microsoft.EntityFrameworkCore
+@inject QuanNhaLa.Data.AppDbContext Db
 @{
     var signedIn = User.Identity?.IsAuthenticated == true && User.IsCustomer();
+    var unreadNotifications = signedIn
+        ? await Db.Notifications.CountAsync(n => n.CustomerId == User.GetCustomerId() && n.ReadAt == null)
+        : 0;
     var displayName = User.Identity?.Name ?? "";
     var initials = string.Concat(displayName
         .Split(' ', StringSplitOptions.RemoveEmptyEntries)
@@ -82,6 +87,15 @@
                     </a>
                     <a class="rounded-xl px-3 py-2 text-sm font-medium transition @Nav("Feedback")" asp-controller="CustomerPortal" asp-action="Feedback">
                         <i class="bi bi-chat-square-heart"></i> <span class="hidden sm:inline">Gửi phản hồi</span>
+                    </a>
+                    <a class="relative rounded-xl px-3 py-2 text-sm font-medium transition @Nav("Notifications")" asp-controller="CustomerPortal" asp-action="Notifications">
+                        <i class="bi bi-bell"></i> <span class="hidden sm:inline">Thông báo</span>
+                        @if (unreadNotifications > 0)
+                        {
+                            <span class="absolute -right-0.5 -top-0.5 grid h-5 min-w-[1.25rem] place-items-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white">
+                                @(unreadNotifications > 99 ? "99+" : unreadNotifications.ToString())
+                            </span>
+                        }
                     </a>
                     <a class="rounded-xl px-3 py-2 text-sm font-medium transition @Nav("Profile")" asp-controller="CustomerPortal" asp-action="Profile">
                         <i class="bi bi-person-gear"></i> <span class="hidden sm:inline">Hồ sơ</span>

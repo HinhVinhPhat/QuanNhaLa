@@ -1,14 +1,17 @@
 @{
     var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var action = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
     var signedIn = User.Identity?.IsAuthenticated == true;
     var displayName = User.Identity?.Name ?? "";
     var initials = string.Concat(displayName
         .Split(' ', StringSplitOptions.RemoveEmptyEntries)
         .Take(2)
         .Select(w => char.ToUpperInvariant(w[0])));
-    string Nav(string name) => string.Equals(controller, name, StringComparison.OrdinalIgnoreCase)
-        ? "bg-white/15 text-white shadow-sm"
-        : "text-emerald-100/75 hover:bg-white/10 hover:text-white";
+    string Nav(string name, string? act = null) =>
+        string.Equals(controller, name, StringComparison.OrdinalIgnoreCase) &&
+        (act is null || string.Equals(action, act, StringComparison.OrdinalIgnoreCase))
+            ? "bg-white/15 text-white shadow-sm"
+            : "text-emerald-100/75 hover:bg-white/10 hover:text-white";
     var pageTitle = ViewData["Title"] as string ?? "Quán Nhà Lá";
 }
 <!DOCTYPE html>
@@ -93,7 +96,7 @@
                 <a class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition @Nav("Home")" asp-controller="Home" asp-action="Index">
                     <i class="bi bi-grid-1x2 text-base"></i> Tổng quan
                 </a>
-                <a class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition @Nav("Customers")" asp-controller="Customers" asp-action="Index">
+                <a class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition @Nav("Customers", "Index")" asp-controller="Customers" asp-action="Index">
                     <i class="bi bi-people text-base"></i> Khách hàng
                 </a>
                 <a class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition @Nav("CareTasks")" asp-controller="CareTasks" asp-action="Index">
@@ -114,6 +117,9 @@
                     </a>
                     <a class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition @Nav("Catalog")" asp-controller="Catalog" asp-action="Index">
                         <i class="bi bi-list-check text-base"></i> Danh mục
+                    </a>
+                    <a class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition @Nav("Customers", "Accounts")" asp-controller="Customers" asp-action="Accounts">
+                        <i class="bi bi-person-lock text-base"></i> Tài khoản khách
                     </a>
                     <a class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition @Nav("Employees")" asp-controller="Employees" asp-action="Index">
                         <i class="bi bi-person-badge text-base"></i> Nhân viên

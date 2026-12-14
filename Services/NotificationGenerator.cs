@@ -89,6 +89,7 @@ public class NotificationGenerator(AppDbContext db, NotificationService notify)
                 v.Id, v.Code, v.Title, v.ExpiresAt, v.CustomerId,
                 CustomerName = v.Customer != null ? v.Customer.FullName : "Khách",
                 v.Customer!.AssignedToId,
+                HasAccount = v.Customer!.PasswordHash != null,
             })
             .Take(200).ToListAsync(ct);
         foreach (var v in expiring)
@@ -100,6 +101,18 @@ public class NotificationGenerator(AppDbContext db, NotificationService notify)
                 $"/Customers/Details/{v.CustomerId}",
                 NotificationKinds.Voucher,
                 $"voucher-exp-{v.Id}-{today.Year}");
+
+            if (v.HasAccount)
+            {
+                count += await notify.NotifyCustomerAsync(
+                    v.CustomerId,
+                    "Ưu đãi sắp hết hạn",
+                    $"Voucher {v.Code} ({v.Title}) của bạn sẽ hết hạn vào {v.ExpiresAt:dd/MM/yyyy}. " +
+                    "Hãy ghé quán sử dụng trước khi hết hạn nhé!",
+                    "/CustomerPortal",
+                    NotificationKinds.Voucher,
+                    $"voucher-exp-c-{v.Id}-{today.Year}") ? 1 : 0;
+            }
         }
 
         return count;

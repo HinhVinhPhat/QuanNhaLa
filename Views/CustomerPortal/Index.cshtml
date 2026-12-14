@@ -23,6 +23,16 @@
     </div>
 </div>
 
+@if (Model.UnreadNotifications > 0)
+{
+    <a class="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-900 transition hover:border-brand-300"
+       asp-action="Notifications">
+        <i class="bi bi-bell-fill text-brand-600"></i>
+        <span class="flex-1">Bạn có <strong>@Model.UnreadNotifications</strong> thông báo mới về phản hồi, ưu đãi và tài khoản.</span>
+        <span class="qnl-badge bg-white text-brand-700">Xem ngay <i class="bi bi-arrow-right"></i></span>
+    </a>
+}
+
 @if (string.IsNullOrWhiteSpace(c.Email))
 {
     <div class="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900">

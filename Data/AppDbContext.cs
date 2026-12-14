@@ -162,8 +162,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.DedupeKey).HasMaxLength(200);
             e.Ignore(x => x.IsRead);
             e.HasIndex(x => new { x.EmployeeId, x.ReadAt });
+            e.HasIndex(x => new { x.CustomerId, x.ReadAt });
             e.HasIndex(x => x.DedupeKey);
             e.HasOne(x => x.Employee).WithMany().HasForeignKey(x => x.EmployeeId)
+                .OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.Customer).WithMany().HasForeignKey(x => x.CustomerId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
 

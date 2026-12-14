@@ -55,7 +55,8 @@ builder.Services
             // Khách hàng dùng chung cookie nhưng chỉ được vào khu vực /CustomerPortal.
             if (context.Principal?.IsInRole(Roles.Customer) == true)
             {
-                if (!await db.Customers.AnyAsync(c => c.Id == accountId && c.IsActive && c.PasswordHash != null))
+                if (!await db.Customers.AnyAsync(c =>
+                        c.Id == accountId && c.IsActive && !c.AccountLocked && c.PasswordHash != null))
                 {
                     context.RejectPrincipal();
                     await context.HttpContext.SignOutAsync();

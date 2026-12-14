@@ -1,0 +1,83 @@
+@model List<Notification>
+@{
+    Layout = "_CustomerLayout";
+    ViewData["Title"] = "Thông báo";
+    var unreadOnly = ViewData["UnreadOnly"] as bool? == true;
+    var unreadCount = ViewData["UnreadCount"] as int? ?? 0;
+    var icon = (string kind) => kind switch
+    {
+        NotificationKinds.Feedback => "bi-chat-square-text",
+        NotificationKinds.CareTask => "bi-heart-pulse",
+        NotificationKinds.Birthday => "bi-cake2",
+        NotificationKinds.Voucher => "bi-ticket-perforated",
+        _ => "bi-bell",
+    };
+    var tone = (string kind) => kind switch
+    {
+        NotificationKinds.Feedback => "bg-amber-50 text-amber-600",
+        NotificationKinds.CareTask => "bg-sky-50 text-sky-600",
+        NotificationKinds.Birthday => "bg-pink-50 text-pink-600",
+        NotificationKinds.Voucher => "bg-violet-50 text-violet-600",
+        _ => "bg-slate-100 text-slate-600",
+    };
+}
+<div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+    <div>
+        <h1 class="qnl-h1">Thông báo</h1>
+        <p class="qnl-muted mt-1">Cập nhật về phản hồi, ưu đãi và tài khoản của bạn.</p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+        <a class="qnl-btn qnl-btn-secondary qnl-btn-sm @(unreadOnly ? "" : "ring-2 ring-brand-200")"
+           asp-action="Notifications"><i class="bi bi-bell"></i> Tất cả</a>
+        <a class="qnl-btn qnl-btn-secondary qnl-btn-sm @(unreadOnly ? "ring-2 ring-brand-200" : "")"
+           asp-action="Notifications" asp-route-unread="true"><i class="bi bi-bell-fill"></i> Chưa đọc (@unreadCount)</a>
+        @if (unreadCount > 0)
+        {
+            <form asp-action="MarkAllNotificationsRead" method="post">
+                <button class="qnl-btn qnl-btn-primary qnl-btn-sm" type="submit">
+                    <i class="bi bi-check2-all"></i> Đánh dấu đã đọc
+                </button>
+            </form>
+        }
+    </div>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="qnl-card">
+        <div class="qnl-card-body py-14 text-center">
+            <i class="bi bi-bell-slash text-3xl text-slate-300"></i>
+            <p class="mt-3 text-sm text-slate-400">Không có thông báo nào.</p>
+            <a class="qnl-btn qnl-btn-secondary qnl-btn-sm mt-4" asp-action="Index">Về tổng quan</a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="space-y-2">
+        @foreach (var n in Model)
+        {
+            <a class="qnl-card block transition hover:border-brand-300 @(n.ReadAt is null ? "bg-brand-50/40" : "")"
+               asp-action="OpenNotification" asp-route-id="@n.Id">
+                <div class="qnl-card-body flex gap-3 py-4">
+                    <span class="mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-xl @tone(n.Kind)">
+                        <i class="bi @icon(n.Kind)"></i>
+                    </span>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-800">
+                                @n.Title
+                                @if (n.ReadAt is null)
+                                {
+                                    <span class="qnl-badge bg-rose-50 text-rose-600">Mới</span>
+                                }
+                            </div>
+                            <span class="text-xs text-slate-400">@Fmt.DateTimeText(n.CreatedAt)</span>
+                        </div>
+                        <div class="mt-1 text-sm text-slate-500">@n.Message</div>
+                    </div>
+                </div>
+            </a>
+        }
+    </div>
+}
