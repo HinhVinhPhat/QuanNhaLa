@@ -120,6 +120,42 @@ public class CustomerFeedbackVm
     public int? CategoryId { get; set; }
 }
 
+public class CustomerForgotPasswordVm
+{
+    [Required(ErrorMessage = "Vui lòng nhập số điện thoại hoặc email")]
+    [StringLength(100)]
+    public string PhoneOrEmail { get; set; } = "";
+}
+
+public class CustomerResetPasswordVm
+{
+    [Required]
+    public string Token { get; set; } = "";
+
+    [Required(ErrorMessage = "Vui lòng nhập mật khẩu mới")]
+    [MinLength(6, ErrorMessage = "Mật khẩu tối thiểu 6 ký tự")]
+    public string Password { get; set; } = "";
+
+    [Compare(nameof(Password), ErrorMessage = "Mật khẩu nhập lại không khớp")]
+    public string Confirm { get; set; } = "";
+}
+
+public class CustomerProfileVm
+{
+    [Required(ErrorMessage = "Vui lòng nhập họ tên"), StringLength(100)]
+    public string FullName { get; set; } = "";
+
+    [EmailAddress(ErrorMessage = "Email không hợp lệ"), StringLength(100)]
+    public string? Email { get; set; }
+
+    public string? Gender { get; set; }
+    public DateOnly? BirthDate { get; set; }
+
+    [StringLength(200)] public string? Address { get; set; }
+    [StringLength(500)] public string? Preferences { get; set; }
+    [StringLength(500)] public string? Allergies { get; set; }
+}
+
 public class CareForm
 {
     [Range(1, int.MaxValue, ErrorMessage = "Vui lòng chọn khách hàng")]

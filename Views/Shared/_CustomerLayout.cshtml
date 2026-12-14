@@ -83,6 +83,9 @@
                     <a class="rounded-xl px-3 py-2 text-sm font-medium transition @Nav("Feedback")" asp-controller="CustomerPortal" asp-action="Feedback">
                         <i class="bi bi-chat-square-heart"></i> <span class="hidden sm:inline">Gửi phản hồi</span>
                     </a>
+                    <a class="rounded-xl px-3 py-2 text-sm font-medium transition @Nav("Profile")" asp-controller="CustomerPortal" asp-action="Profile">
+                        <i class="bi bi-person-gear"></i> <span class="hidden sm:inline">Hồ sơ</span>
+                    </a>
                 </nav>
                 <div class="ml-2 flex items-center gap-2 border-l border-slate-200 pl-3">
                     <span class="hidden max-w-[140px] truncate text-sm font-semibold text-slate-700 sm:block">@displayName</span>
@@ -119,6 +122,19 @@
                 <i class="bi bi-exclamation-triangle-fill mt-0.5 text-rose-600"></i>
                 <div class="flex-1">@err</div>
                 <button type="button" class="rounded-lg p-1 text-rose-600/60 hover:bg-rose-100 hover:text-rose-800" @@click="show = false" aria-label="Đóng"><i class="bi bi-x-lg"></i></button>
+            </div>
+        }
+        @if (TempData["DevLink"] is string devLink)
+        {
+            <div class="mb-4 flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900" x-data="{ show: true }" x-show="show" x-transition>
+                <i class="bi bi-tools mt-0.5 text-amber-600"></i>
+                <div class="min-w-0 flex-1">
+                    <strong>Chế độ phát triển:</strong> SMTP chưa cấu hình. Mở liên kết bên dưới để tiếp tục thử luồng email.
+                    <div class="mt-1 break-all">
+                        <a class="qnl-link" href="@devLink">@devLink</a>
+                    </div>
+                </div>
+                <button type="button" class="rounded-lg p-1 text-amber-600/60 hover:bg-amber-100 hover:text-amber-800" @@click="show = false" aria-label="Đóng"><i class="bi bi-x-lg"></i></button>
             </div>
         }
         @RenderBody()

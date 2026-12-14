@@ -14,7 +14,12 @@ using QuanNhaLa.Services;
 namespace QuanNhaLa.Controllers;
 
 /// <summary>Khu vực dành cho khách hàng: tự đăng ký, đăng nhập, xem hồ sơ/ưu đãi và gửi phản hồi.</summary>
-public class CustomerPortalController(AppDbContext db, LoginThrottle throttle, NotificationService notify) : Controller
+public class CustomerPortalController(
+    AppDbContext db,
+    LoginThrottle throttle,
+    NotificationService notify,
+    IEmailSender email,
+    IWebHostEnvironment env) : Controller
 {
     static readonly Regex PhoneNoise = new(@"[\s.\-()]", RegexOptions.Compiled);
     static readonly Regex PhoneFormat = new(@"^0\d{9,10}$", RegexOptions.Compiled);
@@ -89,6 +94,17 @@ public class CustomerPortalController(AppDbContext db, LoginThrottle throttle, N
 
         var now = DateTime.Now;
         var existing = await db.Customers.FirstOrDefaultAsync(c => c.Phone == phone);
+        if (email is not null)
+        {
+            var emailTaken = await db.Customers.AnyAsync(c =>
+                c.Id != (existing == null ? 0 : existing.Id) &&
+                c.Email != null && c.Email.ToLower() == email.ToLower());
+            if (emailTaken)
+            {
+                ModelState.AddModelError(nameof(vm.Email), "Email này đã được dùng cho một tài khoản khác.");
+                return View(vm);
+            }
+        }
         Customer customer;
         if (existing is not null)
         {
@@ -145,7 +161,309 @@ public class CustomerPortalController(AppDbContext db, LoginThrottle throttle, N
         await db.SaveChangesAsync();
 
         await SignInAsync(customer, false);
+        await SendEmailVerificationAsync(customer);
         TempData["Ok"] = $"Tạo tài khoản thành công. Chào mừng {customer.FullName}!";
+        return RedirectToAction(nameof(Index));
+    }
+
+    // ---- Quên / đặt lại mật khẩu ----
+
+    [AllowAnonymous]
+    [HttpGet]
+    public IActionResult ForgotPassword() => View(new CustomerForgotPasswordVm());
+
+    [AllowAnonymous]
+    [HttpPost]
+    public async Task<IActionResult> ForgotPassword(CustomerForgotPasswordVm vm)
+    {
+        if (!ModelState.IsValid) return View(vm);
+
+        var key = "quen:" + (HttpContext.Connection.RemoteIpAddress?.ToString() ?? "-");
+        if (throttle.IsLocked(key, out var remaining))
+        {
+            ModelState.AddModelError("", $"Bạn đã thử quá nhiều lần. Vui lòng thử lại sau {Math.Ceiling(remaining.TotalMinutes)} phút.");
+            return View(vm);
+        }
+
+        // Luôn trả lời chung một thông điệp để người lạ không dò được số điện thoại/email nào có tài khoản.
+        var contact = vm.PhoneOrEmail.Trim();
+        var phone = NormalizePhone(contact);
+        Customer? customer = null;
+        if (PhoneFormat.IsMatch(phone))
+            customer = await db.Customers.FirstOrDefaultAsync(c => c.Phone == phone);
+        if (customer is null && contact.Contains('@'))
+            customer = await db.Customers.FirstOrDefaultAsync(c =>
+                c.Email != null && c.Email.ToLower() == contact.ToLower());
+
+        if (customer is not null && customer.IsActive && customer.HasAccount &&
+            !string.IsNullOrWhiteSpace(customer.Email))
+        {
+            throttle.Fail(key);
+            var token = SecureTokens.New();
+            customer.PasswordResetTokenHash = SecureTokens.Hash(token);
+            customer.PasswordResetExpiresAt = DateTime.Now.AddMinutes(30);
+            await db.SaveChangesAsync();
+
+            var link = AbsoluteUrl(nameof(ResetPassword), new { token });
+            var sent = await email.SendAsync(customer.Email,
+                "[Quán Nhà Lá] Đặt lại mật khẩu",
+                $"Chào {customer.FullName},\n\n" +
+                "Quán nhận được yêu cầu đặt lại mật khẩu cho tài khoản của bạn.\n" +
+                $"Mở liên kết sau để đặt mật khẩu mới (hết hạn sau 30 phút):\n{link}\n\n" +
+                "Nếu bạn không yêu cầu, hãy bỏ qua email này. Mật khẩu cũ vẫn giữ nguyên.");
+
+            if (!sent && env.IsDevelopment())
+                TempData["DevLink"] = link;
+
+            Audit.Log(db, null, "Khách yêu cầu đặt lại mật khẩu", "Customer", customer.Id, "Gửi email đặt lại mật khẩu");
+            await db.SaveChangesAsync();
+        }
+        else
+        {
+            // Vẫn ghi nhận lượt thử để chặn dò thông tin.
+            throttle.Fail(key);
+        }
+
+        TempData["Ok"] = "Nếu thông tin khớp với tài khoản, quán đã gửi hướng dẫn đặt lại mật khẩu. Vui lòng kiểm tra email.";
+        return RedirectToAction(nameof(Login));
+    }
+
+    [AllowAnonymous]
+    [HttpGet]
+    public async Task<IActionResult> ResetPassword(string? token)
+    {
+        var customer = await FindByResetTokenAsync(token);
+        if (customer is null)
+        {
+            TempData["Err"] = "Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.";
+            return RedirectToAction(nameof(Login));
+        }
+        return View(new CustomerResetPasswordVm { Token = token! });
+    }
+
+    [AllowAnonymous]
+    [HttpPost]
+    public async Task<IActionResult> ResetPassword(CustomerResetPasswordVm vm)
+    {
+        if (!ModelState.IsValid) return View(vm);
+
+        var customer = await FindByResetTokenAsync(vm.Token);
+        if (customer is null)
+        {
+            TempData["Err"] = "Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.";
+            return RedirectToAction(nameof(Login));
+        }
+
+        customer.PasswordHash = PasswordHelper.Hash(vm.Password);
+        customer.PasswordResetTokenHash = null;
+        customer.PasswordResetExpiresAt = null;
+        Audit.Log(db, null, "Khách đặt lại mật khẩu", "Customer", customer.Id, "Tự đặt lại qua email");
+        await db.SaveChangesAsync();
+
+        TempData["Ok"] = "Đã đặt mật khẩu mới. Bạn có thể đăng nhập ngay.";
+        return RedirectToAction(nameof(Login));
+    }
+
+    // ---- Đổi mật khẩu khi đã đăng nhập ----
+
+    [Authorize(Roles = Roles.Customer)]
+    [HttpGet]
+    public IActionResult ChangePassword() => View(new ChangePasswordVm());
+
+    [Authorize(Roles = Roles.Customer)]
+    [HttpPost]
+    public async Task<IActionResult> ChangePassword(ChangePasswordVm vm)
+    {
+        var customer = await db.Customers.FindAsync(User.GetCustomerId());
+        if (customer is null) return await SignOutAndGoLogin();
+        if (!ModelState.IsValid) return View(vm);
+
+        if (string.IsNullOrEmpty(customer.PasswordHash) || !PasswordHelper.Verify(vm.Current, customer.PasswordHash))
+        {
+            ModelState.AddModelError(nameof(vm.Current), "Mật khẩu hiện tại không đúng");
+            return View(vm);
+        }
+        if (PasswordHelper.Verify(vm.New, customer.PasswordHash))
+        {
+            ModelState.AddModelError(nameof(vm.New), "Mật khẩu mới phải khác mật khẩu hiện tại");
+            return View(vm);
+        }
+
+        customer.PasswordHash = PasswordHelper.Hash(vm.New);
+        Audit.Log(db, null, "Khách đổi mật khẩu", "Customer", customer.Id, "Tự đổi mật khẩu");
+        await db.SaveChangesAsync();
+
+        TempData["Ok"] = "Đã đổi mật khẩu.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    // ---- Xác minh email ----
+
+    [AllowAnonymous]
+    [HttpGet]
+    public async Task<IActionResult> VerifyEmail(string? token)
+    {
+        var hash = string.IsNullOrWhiteSpace(token) ? null : SecureTokens.Hash(token);
+        var customer = hash is null ? null : await db.Customers.FirstOrDefaultAsync(c =>
+            c.EmailVerifyTokenHash == hash && c.EmailVerifyExpiresAt > DateTime.Now);
+        if (customer is null)
+        {
+            TempData["Err"] = "Liên kết xác minh không hợp lệ hoặc đã hết hạn.";
+            return User.IsCustomer() ? RedirectToAction(nameof(Index)) : RedirectToAction(nameof(Login));
+        }
+
+        customer.EmailVerifiedAt = DateTime.Now;
+        customer.EmailVerifyTokenHash = null;
+        customer.EmailVerifyExpiresAt = null;
+        Audit.Log(db, null, "Khách xác minh email", "Customer", customer.Id, customer.Email);
+        await db.SaveChangesAsync();
+
+        TempData["Ok"] = "Đã xác minh email. Cảm ơn bạn!";
+        return User.IsCustomer() && User.GetCustomerId() == customer.Id
+            ? RedirectToAction(nameof(Index))
+            : RedirectToAction(nameof(Login));
+    }
+
+    [Authorize(Roles = Roles.Customer)]
+    [HttpPost]
+    public async Task<IActionResult> ResendVerification()
+    {
+        var customer = await db.Customers.FindAsync(User.GetCustomerId());
+        if (customer is null) return await SignOutAndGoLogin();
+        if (string.IsNullOrWhiteSpace(customer.Email))
+        {
+            TempData["Err"] = "Tài khoản chưa có email. Hãy cập nhật email trong hồ sơ trước.";
+            return RedirectToAction(nameof(Profile));
+        }
+        if (customer.IsEmailVerified)
+        {
+            TempData["Ok"] = "Email của bạn đã được xác minh.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        var key = "gui-lai:" + customer.Id;
+        if (throttle.IsLocked(key, out var remaining))
+        {
+            TempData["Err"] = $"Bạn đã yêu cầu gửi lại quá nhiều lần. Vui lòng thử lại sau {Math.Ceiling(remaining.TotalMinutes)} phút.";
+            return RedirectToAction(nameof(Index));
+        }
+        throttle.Fail(key);
+
+        await SendEmailVerificationAsync(customer);
+        TempData["Ok"] = "Đã gửi lại email xác minh. Vui lòng kiểm tra hộp thư.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    // ---- Hồ sơ ----
+
+    [Authorize(Roles = Roles.Customer)]
+    [HttpGet]
+    public async Task<IActionResult> Profile()
+    {
+        var customer = await db.Customers.AsNoTracking().FirstOrDefaultAsync(c => c.Id == User.GetCustomerId());
+        if (customer is null) return await SignOutAndGoLogin();
+
+        return View(new CustomerProfileVm
+        {
+            FullName = customer.FullName,
+            Email = customer.Email,
+            Gender = customer.Gender,
+            BirthDate = customer.BirthDate,
+            Address = customer.Address,
+            Preferences = customer.Preferences,
+            Allergies = customer.Allergies,
+        });
+    }
+
+    [Authorize(Roles = Roles.Customer)]
+    [HttpPost]
+    public async Task<IActionResult> Profile(CustomerProfileVm vm)
+    {
+        var customer = await db.Customers.FindAsync(User.GetCustomerId());
+        if (customer is null) return await SignOutAndGoLogin();
+
+        if (!string.IsNullOrWhiteSpace(vm.Gender) && !Labels.Gender.ContainsKey(vm.Gender))
+            ModelState.AddModelError(nameof(vm.Gender), "Giới tính không hợp lệ");
+        if (vm.BirthDate is DateOnly birth && birth > DateOnly.FromDateTime(DateTime.Today))
+            ModelState.AddModelError(nameof(vm.BirthDate), "Ngày sinh không được ở tương lai");
+
+        var newEmail = string.IsNullOrWhiteSpace(vm.Email) ? null : vm.Email.Trim();
+        var emailChanged = !string.Equals(customer.Email?.Trim(), newEmail, StringComparison.OrdinalIgnoreCase);
+        if (newEmail is not null && emailChanged &&
+            await db.Customers.AnyAsync(c => c.Id != customer.Id && c.Email != null && c.Email.ToLower() == newEmail.ToLower()))
+            ModelState.AddModelError(nameof(vm.Email), "Email này đã được dùng cho một tài khoản khác");
+
+        if (!ModelState.IsValid) return View(vm);
+
+        var diff = Audit.Diff(
+            ("Họ tên", customer.FullName, vm.FullName.Trim()),
+            ("Email", customer.Email, newEmail),
+            ("Giới tính", customer.Gender, vm.Gender),
+            ("Ngày sinh", customer.BirthDate, vm.BirthDate),
+            ("Địa chỉ", customer.Address, vm.Address),
+            ("Sở thích", customer.Preferences, vm.Preferences),
+            ("Dị ứng", customer.Allergies, vm.Allergies));
+
+        customer.FullName = vm.FullName.Trim();
+        customer.Email = newEmail;
+        customer.Gender = string.IsNullOrWhiteSpace(vm.Gender) ? null : vm.Gender;
+        customer.BirthDate = vm.BirthDate;
+        customer.Address = string.IsNullOrWhiteSpace(vm.Address) ? null : vm.Address.Trim();
+        customer.Preferences = string.IsNullOrWhiteSpace(vm.Preferences) ? null : vm.Preferences.Trim();
+        customer.Allergies = string.IsNullOrWhiteSpace(vm.Allergies) ? null : vm.Allergies.Trim();
+
+        if (emailChanged)
+        {
+            customer.EmailVerifiedAt = null;
+            customer.EmailVerifyTokenHash = null;
+            customer.EmailVerifyExpiresAt = null;
+        }
+
+        Audit.Log(db, null, "Khách cập nhật hồ sơ", "Customer", customer.Id, diff);
+        await db.SaveChangesAsync();
+
+        if (emailChanged && newEmail is not null)
+            await SendEmailVerificationAsync(customer);
+
+        TempData["Ok"] = "Đã lưu hồ sơ.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    // ---- Đổi điểm lấy voucher ----
+
+    [Authorize(Roles = Roles.Customer)]
+    [HttpPost]
+    public async Task<IActionResult> RedeemPoints()
+    {
+        var customer = await db.Customers.FindAsync(User.GetCustomerId());
+        if (customer is null) return await SignOutAndGoLogin();
+
+        var points = await db.LoyaltyTransactions.Where(t => t.CustomerId == customer.Id)
+            .SumAsync(t => (int?)t.Points) ?? 0;
+        if (points < Loyalty.RedeemPoints)
+        {
+            TempData["Err"] = $"Bạn còn {points} điểm, cần {Loyalty.RedeemPoints} điểm để đổi voucher.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        var voucher = Loyalty.RedeemVoucher(customer.Id);
+        for (var i = 0; i < 10 && await db.Vouchers.AnyAsync(v => v.Code == voucher.Code); i++)
+            voucher.Code = Loyalty.NewCode();
+        db.Vouchers.Add(voucher);
+        db.LoyaltyTransactions.Add(new LoyaltyTransaction
+        {
+            CustomerId = customer.Id,
+            Points = -Loyalty.RedeemPoints,
+            Kind = PointKinds.Redeem,
+            Note = $"Đổi {Loyalty.RedeemPoints} điểm lấy voucher {voucher.Code}",
+        });
+        await db.SaveChangesAsync();
+
+        Audit.Log(db, null, "Khách đổi điểm", "Customer", customer.Id,
+            $"{Loyalty.RedeemPoints} điểm → voucher {voucher.Code} ({voucher.Title})");
+        await db.SaveChangesAsync();
+
+        TempData["Ok"] = $"Đã đổi {Loyalty.RedeemPoints} điểm, bạn nhận voucher {voucher.Code}.";
         return RedirectToAction(nameof(Index));
     }
 
@@ -293,6 +611,39 @@ public class CustomerPortalController(AppDbContext db, LoginThrottle throttle, N
         await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         return RedirectToAction(nameof(Login));
     }
+
+    async Task<Customer?> FindByResetTokenAsync(string? token)
+    {
+        if (string.IsNullOrWhiteSpace(token)) return null;
+        var hash = SecureTokens.Hash(token);
+        return await db.Customers.FirstOrDefaultAsync(c =>
+            c.PasswordResetTokenHash == hash && c.PasswordResetExpiresAt > DateTime.Now && c.IsActive);
+    }
+
+    async Task SendEmailVerificationAsync(Customer customer)
+    {
+        if (string.IsNullOrWhiteSpace(customer.Email)) return;
+
+        var token = SecureTokens.New();
+        customer.EmailVerifyTokenHash = SecureTokens.Hash(token);
+        customer.EmailVerifyExpiresAt = DateTime.Now.AddDays(2);
+        await db.SaveChangesAsync();
+
+        var link = AbsoluteUrl(nameof(VerifyEmail), new { token });
+        var sent = await email.SendAsync(customer.Email,
+            "[Quán Nhà Lá] Xác minh email tài khoản",
+            $"Chào {customer.FullName},\n\n" +
+            "Cảm ơn bạn đã tạo tài khoản tại Quán Nhà Lá.\n" +
+            $"Mở liên kết sau để xác minh email (hết hạn sau 2 ngày):\n{link}\n\n" +
+            "Nếu bạn không thực hiện việc này, hãy bỏ qua email.");
+
+        if (!sent && env.IsDevelopment())
+            TempData["DevLink"] = link;
+    }
+
+    string AbsoluteUrl(string action, object values) =>
+        Url.Action(action, "CustomerPortal", values, Request.Scheme)
+        ?? $"{Request.Scheme}://{Request.Host}/CustomerPortal/{action}";
 
     static string NormalizePhone(string? value) =>
         PhoneNoise.Replace((value ?? "").Trim(), "");

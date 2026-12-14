@@ -44,8 +44,9 @@ Web ASP.NET Core MVC (.NET 10) + SQL Server (EF Core) cho một quán ăn.
   đã bị khóa; thao tác khôi phục được ghi nhật ký (dữ liệu không bị xóa cứng).
 - **Tài khoản khách hàng** (`/CustomerPortal`): khách tự đăng ký bằng số điện thoại + mật khẩu, đăng nhập để xem
   điểm tích lũy, hạng khách, lịch sử ghé, voucher còn dùng được và **gửi phản hồi** trực tiếp vào hàng đợi của quán
-  (tự tạo thông báo cho quản lý, khiếu nại hạn 24 giờ). Hồ sơ đã có do quán tạo chỉ được liên kết khi email trùng;
-  tài khoản khách chỉ truy cập được khu vực khách hàng.
+  (tự tạo thông báo cho quản lý, khiếu nại hạn 24 giờ). Khách tự cập nhật hồ sơ, đổi mật khẩu, **quên mật khẩu**
+  qua email, **xác minh email**, tự **đổi 100 điểm lấy voucher** và gửi lại email xác minh. Hồ sơ đã có do quán tạo
+  chỉ được liên kết khi email trùng; tài khoản khách chỉ truy cập được khu vực khách hàng.
 - **Tổng quan**: số liệu chính, doanh thu 6 tháng, top khách, sinh nhật sắp tới, việc của tôi, phản hồi cần xử lý.
 - **Phân quyền**: Quản lý (thêm/sửa nhân viên, khóa/mở khóa, đặt lại mật khẩu, phân công phản hồi, xem nhật ký)
   và Nhân viên. Không thể tự khóa tài khoản hoặc tự hạ quyền của chính mình; luôn phải còn ít nhất một quản lý đang hoạt động.
@@ -68,6 +69,10 @@ Web ASP.NET Core MVC (.NET 10) + SQL Server (EF Core) cho một quán ăn.
 - Nhân viên bị khóa hoặc phiên bị thu hồi sẽ bị đăng xuất ở request kế tiếp.
 - Tài khoản khách hàng dùng chung cơ chế cookie nhưng bị **giới hạn trong `/CustomerPortal`**; mọi trang quản trị
   đều chặn và chuyển khách về trang chủ khu vực khách hàng. Đăng nhập khách cũng bị chặn dò mật khẩu như nhân viên.
+- **Khôi phục mật khẩu khách**: mã đặt lại ngẫu nhiên 256-bit, CSDL chỉ lưu bản băm, hết hạn sau 30 phút và bị xóa
+  sau khi dùng. Yêu cầu quên mật khẩu luôn trả lời chung để không dò được số điện thoại/email; có chặn thử quá nhiều lần.
+- **Xác minh email**: mã xác minh cũng lưu dạng băm, hết hạn sau 2 ngày; đổi email trong hồ sơ sẽ hủy trạng thái xác minh
+  và gửi lại liên kết mới (liên kết cũ mất hiệu lực).
 
 ## Chạy thử
 
@@ -89,7 +94,8 @@ Cần: .NET SDK 10 và SQL Server (Express cũng được).
 Thông báo trong ứng dụng luôn hoạt động. Muốn gửi thêm email, đặt các khóa `Email:SmtpHost`, `Email:SmtpPort`,
 `Email:UseSsl`, `Email:UserName`, `Email:Password`, `Email:From`, `Email:FromName` bằng user-secrets
 hoặc biến môi trường (`Email__SmtpHost`, `Email__UserName`...). Chưa cấu hình SMTP thì ứng dụng chỉ ghi log,
-không báo lỗi.
+không báo lỗi. Ở môi trường **Development**, nếu chưa có SMTP thì trang khách hàng hiện thêm liên kết xác minh /
+đặt lại mật khẩu ngay trên màn hình để tiện thử; production không bao giờ hiện liên kết này.
 
 ### Chạy bằng Docker Compose
 

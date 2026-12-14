@@ -133,6 +133,17 @@ public class Customer
 
     public bool HasAccount => !string.IsNullOrEmpty(PasswordHash);
 
+    /// <summary>Thời điểm khách xác minh quyền sở hữu email; null = chưa xác minh.</summary>
+    public DateTime? EmailVerifiedAt { get; set; }
+    public string? EmailVerifyTokenHash { get; set; }
+    public DateTime? EmailVerifyExpiresAt { get; set; }
+
+    /// <summary>Mã đặt lại mật khẩu (đã băm) và hạn dùng.</summary>
+    public string? PasswordResetTokenHash { get; set; }
+    public DateTime? PasswordResetExpiresAt { get; set; }
+
+    public bool IsEmailVerified => EmailVerifiedAt is not null;
+
     public int? AssignedToId { get; set; }
     public Employee? AssignedTo { get; set; }
 

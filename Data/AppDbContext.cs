@@ -47,7 +47,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.Notes).HasMaxLength(1000);
             e.Property(x => x.Username).HasMaxLength(50);
             e.Property(x => x.PasswordHash).HasMaxLength(300);
+            e.Property(x => x.EmailVerifyTokenHash).HasMaxLength(300);
+            e.Property(x => x.PasswordResetTokenHash).HasMaxLength(300);
             e.Ignore(x => x.HasAccount);
+            e.Ignore(x => x.IsEmailVerified);
             e.HasIndex(x => x.Phone).IsUnique();
             e.HasIndex(x => x.Username).IsUnique().HasFilter("[Username] IS NOT NULL");
             e.HasIndex(x => x.FullName);

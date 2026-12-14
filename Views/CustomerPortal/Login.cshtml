@@ -28,7 +28,10 @@
                 </div>
 
                 <div>
-                    <label asp-for="Password" class="qnl-label">Mật khẩu</label>
+                    <div class="flex items-center justify-between">
+                        <label asp-for="Password" class="qnl-label">Mật khẩu</label>
+                        <a class="text-xs font-medium text-brand-700 hover:underline" asp-action="ForgotPassword">Quên mật khẩu?</a>
+                    </div>
                     <div class="relative">
                         <span class="pointer-events-none absolute inset-y-0 left-0 grid w-11 place-items-center text-slate-400"><i class="bi bi-lock"></i></span>
                         <input asp-for="Password" type="password" class="qnl-input pl-11" autocomplete="current-password" />

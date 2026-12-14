@@ -18,9 +18,29 @@
     </div>
     <div class="flex items-center gap-2">
         <span class="qnl-badge @CustomerTier.Tone(Model.Tier)"><i class="bi bi-award"></i> @Model.Tier</span>
+        <a class="qnl-btn qnl-btn-secondary qnl-btn-sm" asp-action="Profile"><i class="bi bi-person-gear"></i> Hồ sơ</a>
         <a class="qnl-btn qnl-btn-primary qnl-btn-sm" asp-action="Feedback"><i class="bi bi-chat-square-heart"></i> Gửi phản hồi</a>
     </div>
 </div>
+
+@if (string.IsNullOrWhiteSpace(c.Email))
+{
+    <div class="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900">
+        <i class="bi bi-envelope-plus text-sky-600"></i>
+        <span class="flex-1">Bạn chưa thêm email. Thêm email để nhận ưu đãi và có thể tự khôi phục mật khẩu khi quên.</span>
+        <a class="qnl-btn qnl-btn-secondary qnl-btn-sm" asp-action="Profile">Thêm email</a>
+    </div>
+}
+else if (!c.IsEmailVerified)
+{
+    <div class="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <i class="bi bi-envelope-exclamation text-amber-600"></i>
+        <span class="flex-1">Email <strong>@c.Email</strong> chưa được xác minh. Hãy kiểm tra hộp thư (cả mục spam) để xác minh.</span>
+        <form asp-action="ResendVerification" method="post">
+            <button class="qnl-btn qnl-btn-secondary qnl-btn-sm" type="submit"><i class="bi bi-arrow-repeat"></i> Gửi lại email</button>
+        </form>
+    </div>
+}
 
 <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
     <div class="qnl-card">
@@ -30,7 +50,18 @@
                 <span class="grid h-8 w-8 place-items-center rounded-lg bg-brand-50 text-brand-600"><i class="bi bi-stars"></i></span>
             </div>
             <div class="mt-2 text-2xl font-bold text-slate-900">@Model.Points</div>
-            <div class="mt-1 text-xs text-slate-400">Tích điểm mỗi lần ghé quán</div>
+            @if (Model.Points >= Loyalty.RedeemPoints)
+            {
+                <form asp-action="RedeemPoints" method="post" class="mt-2">
+                    <button class="qnl-btn qnl-btn-primary qnl-btn-sm w-full" type="submit">
+                        <i class="bi bi-gift"></i> Đổi @Loyalty.RedeemPoints điểm lấy voucher
+                    </button>
+                </form>
+            }
+            else
+            {
+                <div class="mt-1 text-xs text-slate-400">Còn @(Loyalty.RedeemPoints - Model.Points) điểm để đổi voucher @Fmt.Money(Loyalty.RedeemValue)</div>
+            }
         </div>
     </div>
     <div class="qnl-card">

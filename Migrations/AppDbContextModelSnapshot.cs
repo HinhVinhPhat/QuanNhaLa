@@ -152,6 +152,16 @@ namespace QuanNhaLa.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<DateTime?>("EmailVerifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("EmailVerifyExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("EmailVerifyTokenHash")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
                     b.Property<string>("FullName")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -169,6 +179,13 @@ namespace QuanNhaLa.Migrations
                         .HasColumnType("nvarchar(1000)");
 
                     b.Property<string>("PasswordHash")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<DateTime?>("PasswordResetExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PasswordResetTokenHash")
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
 
