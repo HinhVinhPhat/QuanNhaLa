@@ -16,7 +16,7 @@
             }
         </p>
     </div>
-    <div class="flex items-center gap-2">
+    <div class="flex flex-wrap items-center gap-2">
         <span class="qnl-badge @CustomerTier.Tone(Model.Tier)"><i class="bi bi-award"></i> @Model.Tier</span>
         <a class="qnl-btn qnl-btn-secondary qnl-btn-sm" asp-action="Profile"><i class="bi bi-person-gear"></i> Hồ sơ</a>
         <a class="qnl-btn qnl-btn-primary qnl-btn-sm" asp-action="Feedback"><i class="bi bi-chat-square-heart"></i> Gửi phản hồi</a>
@@ -73,7 +73,7 @@ else if (!c.IsEmailVerified)
             {
                 <form asp-action="RedeemPoints" method="post" class="mt-2">
                     <button class="qnl-btn qnl-btn-primary qnl-btn-sm w-full" type="submit">
-                        <i class="bi bi-gift"></i> Đổi @Loyalty.RedeemPoints điểm lấy voucher
+                        <i class="bi bi-gift"></i> Đổi voucher @Fmt.Money(Loyalty.RedeemValue)
                     </button>
                 </form>
             }

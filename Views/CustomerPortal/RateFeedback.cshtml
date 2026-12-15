@@ -38,16 +38,16 @@
 
             <div x-data="{ rating: @Model.Rating }">
                 <div class="qnl-label">Bạn hài lòng thế nào với cách quán xử lý?</div>
-                <div class="flex items-center gap-1">
+                <div class="flex flex-wrap items-center gap-1">
                     @for (var i = 1; i <= 5; i++)
                     {
-                        <label class="cursor-pointer text-4xl leading-none transition"
+                        <label class="cursor-pointer text-3xl leading-none transition sm:text-4xl"
                                :class="rating >= @i ? 'text-amber-500' : 'text-slate-300'">
                             <input type="radio" asp-for="Rating" value="@i" class="sr-only" @@change="rating = @i" />
                             ★
                         </label>
                     }
-                    <span class="ml-3 text-sm font-medium text-slate-500" x-text="['Rất tệ','Chưa hài lòng','Bình thường','Hài lòng','Rất hài lòng'][rating-1]"></span>
+                    <span class="ml-1 text-xs font-medium text-slate-500 sm:ml-3 sm:text-sm" x-text="['Rất tệ','Chưa hài lòng','Bình thường','Hài lòng','Rất hài lòng'][rating-1]"></span>
                 </div>
                 <span asp-validation-for="Rating" class="mt-1 block text-xs text-rose-600"></span>
             </div>
