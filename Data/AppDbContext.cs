@@ -19,6 +19,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<LoyaltyTransaction> LoyaltyTransactions => Set<LoyaltyTransaction>();
     public DbSet<Voucher> Vouchers => Set<Voucher>();
+    public DbSet<VoucherCampaign> VoucherCampaigns => Set<VoucherCampaign>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -87,6 +88,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.Content).HasMaxLength(2000).IsRequired();
             e.Property(x => x.Status).HasMaxLength(20).IsRequired();
             e.Property(x => x.Resolution).HasMaxLength(1000);
+            e.Property(x => x.CustomerComment).HasMaxLength(1000);
             e.Property(x => x.Compensation).HasPrecision(18, 0);
             e.Ignore(x => x.IsOverdue);
             e.HasIndex(x => new { x.Status, x.DueDate });
@@ -197,6 +199,22 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasOne(x => x.Customer).WithMany(c => c.Vouchers).HasForeignKey(x => x.CustomerId)
                 .OnDelete(DeleteBehavior.Cascade);
             e.HasOne(x => x.UsedByEmployee).WithMany().HasForeignKey(x => x.UsedByEmployeeId)
+                .OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Campaign).WithMany(c => c.Vouchers).HasForeignKey(x => x.CampaignId)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        b.Entity<VoucherCampaign>(e =>
+        {
+            e.Property(x => x.Name).HasMaxLength(100).IsRequired();
+            e.Property(x => x.Title).HasMaxLength(200).IsRequired();
+            e.Property(x => x.DiscountType).HasMaxLength(20).IsRequired();
+            e.Property(x => x.Value).HasPrecision(18, 2);
+            e.Property(x => x.MinSpend).HasPrecision(18, 0);
+            e.Property(x => x.Note).HasMaxLength(500);
+            e.Property(x => x.AudienceNote).HasMaxLength(300).IsRequired();
+            e.HasIndex(x => x.CreatedAt);
+            e.HasOne(x => x.CreatedBy).WithMany().HasForeignKey(x => x.CreatedById)
                 .OnDelete(DeleteBehavior.Restrict);
         });
     }

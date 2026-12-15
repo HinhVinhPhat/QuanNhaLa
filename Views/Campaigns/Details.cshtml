@@ -1,0 +1,149 @@
+@model CampaignDetailsVm
+@{
+    ViewData["Title"] = "Chiến dịch " + Model.Campaign.Name;
+    var c = Model.Campaign;
+}
+<div class="mb-5 flex flex-wrap items-start justify-between gap-3">
+    <div>
+        <a class="qnl-link text-sm" asp-action="Index"><i class="bi bi-arrow-left"></i> Danh sách chiến dịch</a>
+        <h1 class="qnl-h1 mt-1">@c.Name</h1>
+        <p class="qnl-muted mt-1">
+            @c.Title · giảm <strong class="text-brand-700">@Labels.DiscountText(c.DiscountType, c.Value)</strong>
+            @if (c.MinSpend > 0) { <span> · đơn từ @Fmt.Money(c.MinSpend)</span> }
+            · hạn @Fmt.Date(c.ExpiresAt)
+        </p>
+    </div>
+    <a class="qnl-btn qnl-btn-secondary" asp-controller="Vouchers" asp-action="Index" asp-route-status="all">
+        <i class="bi bi-ticket-perforated"></i> Quản lý voucher
+    </a>
+</div>
+
+<div class="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <div class="qnl-card">
+        <div class="qnl-card-body">
+            <div class="text-xs font-medium text-slate-500">Khách nhận</div>
+            <div class="mt-1 text-2xl font-bold text-slate-900">@Model.Issued</div>
+            <div class="mt-1 text-xs text-slate-400">@Model.Usable còn dùng được</div>
+        </div>
+    </div>
+    <div class="qnl-card">
+        <div class="qnl-card-body">
+            <div class="text-xs font-medium text-slate-500">Đã sử dụng</div>
+            <div class="mt-1 text-2xl font-bold text-brand-700">@Model.Used</div>
+            <div class="mt-1 text-xs text-slate-400">Tỷ lệ dùng @Model.UsedPercent%</div>
+        </div>
+    </div>
+    <div class="qnl-card">
+        <div class="qnl-card-body">
+            <div class="text-xs font-medium text-slate-500">Giá trị đã dùng</div>
+            <div class="mt-1 text-xl font-bold text-slate-900">@Fmt.Money(Model.UsedValue)</div>
+            <div class="mt-1 text-xs text-slate-400">Voucher giảm số tiền đã dùng</div>
+        </div>
+    </div>
+    <div class="qnl-card">
+        <div class="qnl-card-body">
+            <div class="text-xs font-medium text-slate-500">Hết hạn / đã hủy</div>
+            <div class="mt-1 text-2xl font-bold text-slate-500">@Model.ExpiredOrVoid</div>
+            <div class="mt-1 text-xs text-slate-400">Không còn dùng được</div>
+        </div>
+    </div>
+</div>
+
+<div class="qnl-card mb-4">
+    <div class="qnl-card-body flex flex-wrap items-center justify-between gap-3 text-sm">
+        <div class="text-slate-600"><i class="bi bi-funnel text-slate-400"></i> <strong>Tệp khách:</strong> @c.AudienceNote</div>
+        <div class="text-xs text-slate-400">
+            Tạo @Fmt.DateTimeText(c.CreatedAt)@(c.CreatedBy is null ? "" : " bởi " + c.CreatedBy.FullName)
+            @if (!string.IsNullOrWhiteSpace(c.Note)) { <span> · @c.Note</span> }
+        </div>
+    </div>
+</div>
+
+<form method="get" class="qnl-card mb-4">
+    <div class="qnl-card-body flex flex-col gap-2 sm:flex-row">
+        <input name="q" value="@Model.Q" class="qnl-input flex-1" placeholder="Tìm mã voucher, tên khách hoặc SĐT" />
+        <button class="qnl-btn qnl-btn-primary shrink-0" type="submit"><i class="bi bi-search"></i> Tìm</button>
+        @if (!string.IsNullOrWhiteSpace(Model.Q))
+        {
+            <a class="qnl-btn qnl-btn-ghost shrink-0" asp-action="Details" asp-route-id="@c.Id">Xóa lọc</a>
+        }
+    </div>
+</form>
+
+<div class="qnl-card overflow-hidden">
+    @if (Model.Vouchers.Count == 0)
+    {
+        <div class="px-5 py-14 text-center text-sm text-slate-400">Không có voucher nào khớp bộ lọc.</div>
+    }
+    else
+    {
+        <div class="overflow-x-auto">
+            <table class="qnl-table">
+                <thead>
+                    <tr>
+                        <th>Khách hàng</th><th>Mã</th><th>Trạng thái</th><th>Dùng lúc</th><th>Nhân viên</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var v in Model.Vouchers)
+                    {
+                        <tr>
+                            <td>
+                                @if (v.Customer is not null)
+                                {
+                                    <a class="font-semibold text-slate-800 hover:text-brand-700"
+                                       asp-controller="Customers" asp-action="Details" asp-route-id="@v.CustomerId">@v.Customer.FullName</a>
+                                    <div class="text-xs text-slate-400">@v.Customer.Phone</div>
+                                }
+                            </td>
+                            <td class="font-mono text-xs text-slate-500">@v.Code</td>
+                            <td>
+                                @if (v.Status == VoucherStatus.Used)
+                                {
+                                    <span class="qnl-badge bg-slate-100 text-slate-600">Đã dùng</span>
+                                }
+                                else if (v.Status == VoucherStatus.Active && v.ExpiresAt.Date >= DateTime.Today)
+                                {
+                                    <span class="qnl-badge bg-brand-50 text-brand-700">Dùng được</span>
+                                }
+                                else if (v.Status == VoucherStatus.Void)
+                                {
+                                    <span class="qnl-badge bg-rose-50 text-rose-700">Đã hủy</span>
+                                }
+                                else
+                                {
+                                    <span class="qnl-badge bg-amber-50 text-amber-700">Hết hạn</span>
+                                }
+                            </td>
+                            <td class="whitespace-nowrap text-xs text-slate-500">@Fmt.DateTimeText(v.UsedAt)</td>
+                            <td class="text-xs text-slate-500">@(v.UsedByEmployee?.FullName ?? "—")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@if (Model.TotalPages > 1)
+{
+    <div class="mt-4 flex items-center justify-between text-sm text-slate-500">
+        <span>Trang @Model.Page / @Model.TotalPages · @Model.Total khách</span>
+        <div class="flex gap-2">
+            @if (Model.Page > 1)
+            {
+                <a class="qnl-btn qnl-btn-secondary qnl-btn-sm" asp-action="Details" asp-route-id="@c.Id"
+                   asp-route-q="@Model.Q" asp-route-page="@(Model.Page - 1)">
+                    <i class="bi bi-chevron-left"></i> Trước
+                </a>
+            }
+            @if (Model.Page < Model.TotalPages)
+            {
+                <a class="qnl-btn qnl-btn-secondary qnl-btn-sm" asp-action="Details" asp-route-id="@c.Id"
+                   asp-route-q="@Model.Q" asp-route-page="@(Model.Page + 1)">
+                    Sau <i class="bi bi-chevron-right"></i>
+                </a>
+            }
+        </div>
+    </div>
+}

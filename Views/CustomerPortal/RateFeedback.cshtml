@@ -1,0 +1,68 @@
+@model CustomerRatingVm
+@{
+    Layout = "_CustomerLayout";
+    ViewData["Title"] = "Đánh giá kết quả xử lý";
+    var f = Model.Feedback!;
+}
+<div class="mx-auto max-w-2xl">
+    <div class="mb-5">
+        <a class="qnl-link text-sm" asp-action="Index"><i class="bi bi-arrow-left"></i> Tài khoản của tôi</a>
+        <h1 class="qnl-h1 mt-1">Đánh giá kết quả xử lý</h1>
+        <p class="qnl-muted mt-1">Phản hồi #@f.Id · gửi ngày @Fmt.DateTimeText(f.CreatedAt)</p>
+    </div>
+
+    <div class="qnl-card mb-4">
+        <div class="qnl-card-body space-y-3">
+            <div>
+                <div class="text-xs font-semibold uppercase tracking-wide text-slate-400">Bạn đã phản hồi</div>
+                <p class="mt-1 text-prewrap text-sm text-slate-700">@f.Content</p>
+            </div>
+            @if (!string.IsNullOrWhiteSpace(f.Resolution))
+            {
+                <div class="rounded-xl border border-brand-200 bg-brand-50/60 px-4 py-3 text-sm text-brand-800">
+                    <div class="text-xs font-semibold uppercase tracking-wide text-brand-600">Quán đã xử lý</div>
+                    <div class="mt-1 text-prewrap">@f.Resolution</div>
+                    @if (f.ResolutionOption is not null)
+                    {
+                        <div class="mt-1 text-xs">Hướng giải quyết: @f.ResolutionOption.Name</div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    <form asp-action="RateFeedback" method="post" class="qnl-card">
+        <div class="qnl-card-body space-y-4">
+            <input type="hidden" name="FeedbackId" value="@Model.FeedbackId" />
+            <div asp-validation-summary="ModelOnly" class="empty:hidden rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700"></div>
+
+            <div x-data="{ rating: @Model.Rating }">
+                <div class="qnl-label">Bạn hài lòng thế nào với cách quán xử lý?</div>
+                <div class="flex items-center gap-1">
+                    @for (var i = 1; i <= 5; i++)
+                    {
+                        <label class="cursor-pointer text-4xl leading-none transition"
+                               :class="rating >= @i ? 'text-amber-500' : 'text-slate-300'">
+                            <input type="radio" asp-for="Rating" value="@i" class="sr-only" @@change="rating = @i" />
+                            ★
+                        </label>
+                    }
+                    <span class="ml-3 text-sm font-medium text-slate-500" x-text="['Rất tệ','Chưa hài lòng','Bình thường','Hài lòng','Rất hài lòng'][rating-1]"></span>
+                </div>
+                <span asp-validation-for="Rating" class="mt-1 block text-xs text-rose-600"></span>
+            </div>
+
+            <div>
+                <label asp-for="Comment" class="qnl-label">Nhận xét thêm (không bắt buộc)</label>
+                <textarea asp-for="Comment" class="qnl-textarea" rows="3" maxlength="1000"
+                          placeholder="Điều gì làm bạn hài lòng hoặc chưa hài lòng?"></textarea>
+                <span asp-validation-for="Comment" class="mt-1 block text-xs text-rose-600"></span>
+            </div>
+
+            <div class="flex flex-wrap gap-2 border-t border-slate-100 pt-4">
+                <button class="qnl-btn qnl-btn-primary" type="submit"><i class="bi bi-send-check"></i> Gửi đánh giá</button>
+                <a class="qnl-btn qnl-btn-secondary" asp-action="Index">Để sau</a>
+            </div>
+        </div>
+    </form>
+</div>

@@ -338,7 +338,17 @@ namespace QuanNhaLa.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("CustomerComment")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
                     b.Property<int?>("CustomerId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("CustomerRatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CustomerRating")
                         .HasColumnType("int");
 
                     b.Property<bool?>("CustomerSatisfied")
@@ -653,6 +663,9 @@ namespace QuanNhaLa.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("CampaignId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -707,6 +720,8 @@ namespace QuanNhaLa.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CampaignId");
+
                     b.HasIndex("Code")
                         .IsUnique();
 
@@ -717,6 +732,64 @@ namespace QuanNhaLa.Migrations
                     b.HasIndex("Status", "ExpiresAt");
 
                     b.ToTable("Vouchers");
+                });
+
+            modelBuilder.Entity("QuanNhaLa.Models.VoucherCampaign", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AudienceNote")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CreatedById")
+                        .HasColumnType("int");
+
+                    b.Property<string>("DiscountType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("MinSpend")
+                        .HasPrecision(18)
+                        .HasColumnType("decimal(18,0)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<decimal>("Value")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt");
+
+                    b.HasIndex("CreatedById");
+
+                    b.ToTable("VoucherCampaigns");
                 });
 
             modelBuilder.Entity("QuanNhaLa.Models.AuditLog", b =>
@@ -865,6 +938,11 @@ namespace QuanNhaLa.Migrations
 
             modelBuilder.Entity("QuanNhaLa.Models.Voucher", b =>
                 {
+                    b.HasOne("QuanNhaLa.Models.VoucherCampaign", "Campaign")
+                        .WithMany("Vouchers")
+                        .HasForeignKey("CampaignId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("QuanNhaLa.Models.Customer", "Customer")
                         .WithMany("Vouchers")
                         .HasForeignKey("CustomerId")
@@ -876,9 +954,21 @@ namespace QuanNhaLa.Migrations
                         .HasForeignKey("UsedByEmployeeId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.Navigation("Campaign");
+
                     b.Navigation("Customer");
 
                     b.Navigation("UsedByEmployee");
+                });
+
+            modelBuilder.Entity("QuanNhaLa.Models.VoucherCampaign", b =>
+                {
+                    b.HasOne("QuanNhaLa.Models.Employee", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("CreatedBy");
                 });
 
             modelBuilder.Entity("QuanNhaLa.Models.Customer", b =>
@@ -902,6 +992,11 @@ namespace QuanNhaLa.Migrations
             modelBuilder.Entity("QuanNhaLa.Models.Feedback", b =>
                 {
                     b.Navigation("Logs");
+                });
+
+            modelBuilder.Entity("QuanNhaLa.Models.VoucherCampaign", b =>
+                {
+                    b.Navigation("Vouchers");
                 });
 #pragma warning restore 612, 618
         }

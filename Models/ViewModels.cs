@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using QuanNhaLa.Helpers;
 
 namespace QuanNhaLa.Models;
 
@@ -104,7 +105,20 @@ public class CustomerPortalVm
     public List<Visit> Visits { get; set; } = new();
     public List<Feedback> Feedbacks { get; set; } = new();
     public int UnreadNotifications { get; set; }
+    public int PendingRatings { get; set; }
     public string Tier => Helpers.CustomerTier.Of(VisitCount, TotalSpent);
+}
+
+public class CustomerRatingVm
+{
+    public int FeedbackId { get; set; }
+    public Feedback? Feedback { get; set; }
+
+    [Range(1, 5, ErrorMessage = "Vui lòng chọn từ 1 đến 5 sao")]
+    public int Rating { get; set; } = 5;
+
+    [StringLength(1000, ErrorMessage = "Nhận xét tối đa 1000 ký tự")]
+    public string? Comment { get; set; }
 }
 
 public class CustomerFeedbackVm
@@ -349,9 +363,98 @@ public class VoucherCreateForm
     [StringLength(500)] public string? Note { get; set; }
 }
 
-public class TopCustomer
+// ---- Chiến dịch ưu đãi ----
+
+public class CampaignForm : CampaignFilter
+{
+    [Required(ErrorMessage = "Vui lòng nhập tên chiến dịch"), StringLength(100)]
+    public string Name { get; set; } = "";
+
+    [Required(ErrorMessage = "Vui lòng nhập tên ưu đãi"), StringLength(200)]
+    public string Title { get; set; } = "";
+
+    public string DiscountType { get; set; } = DiscountTypes.Amount;
+
+    [Range(1, 100_000_000, ErrorMessage = "Giá trị ưu đãi không hợp lệ")]
+    public decimal Value { get; set; }
+
+    [Range(0, 1_000_000_000, ErrorMessage = "Điều kiện chi tiêu không hợp lệ")]
+    public decimal MinSpend { get; set; }
+
+    [Required(ErrorMessage = "Vui lòng chọn hạn dùng")]
+    public DateTime? ExpiresAt { get; set; }
+
+    [StringLength(500)] public string? Note { get; set; }
+}
+
+public class CampaignPreviewItem
 {
     public int Id { get; set; }
+    public string FullName { get; set; } = "";
+    public string Phone { get; set; } = "";
+    public string Tier { get; set; } = "";
+    public int VisitCount { get; set; }
+    public DateTime? LastVisit { get; set; }
+    public bool HasAccount { get; set; }
+    public bool HasUsableVoucher { get; set; }
+}
+
+public class CampaignCreateVm
+{
+    public CampaignForm Form { get; set; } = new();
+    public List<CampaignPreviewItem> Preview { get; set; } = new();
+    public int MatchCount { get; set; }
+    public bool Previewed { get; set; }
+    public string AudienceNote { get; set; } = "";
+}
+
+public class CampaignListItem
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = "";
+    public string Title { get; set; } = "";
+    public string DiscountType { get; set; } = DiscountTypes.Amount;
+    public decimal Value { get; set; }
+    public decimal MinSpend { get; set; }
+    public DateTime ExpiresAt { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public string? CreatedByName { get; set; }
+    public string AudienceNote { get; set; } = "";
+    public int Issued { get; set; }
+    public int Used { get; set; }
+    public int Usable { get; set; }
+    public int UsedPercent => Issued == 0 ? 0 : Used * 100 / Issued;
+}
+
+public class CampaignListVm
+{
+    public List<CampaignListItem> Items { get; set; } = new();
+    public int Total { get; set; }
+    public int Page { get; set; } = 1;
+    public int TotalPages { get; set; } = 1;
+    public int TotalIssued { get; set; }
+    public int TotalUsed { get; set; }
+    public int Running { get; set; }
+}
+
+public class CampaignDetailsVm
+{
+    public VoucherCampaign Campaign { get; set; } = null!;
+    public List<Voucher> Vouchers { get; set; } = new();
+    public int Issued { get; set; }
+    public int Used { get; set; }
+    public int Usable { get; set; }
+    public int ExpiredOrVoid { get; set; }
+    public decimal UsedValue { get; set; }
+    public string? Q { get; set; }
+    public int Page { get; set; } = 1;
+    public int TotalPages { get; set; } = 1;
+    public int Total { get; set; }
+    public int UsedPercent => Issued == 0 ? 0 : Used * 100 / Issued;
+}
+
+public class TopCustomer
+{    public int Id { get; set; }
     public string Name { get; set; } = "";
     public int Visits { get; set; }
     public decimal Spent { get; set; }
@@ -433,6 +536,13 @@ public class FeedbackStatsVm
     public double? AvgResolveHours { get; set; }
     public int SatisfiedYes { get; set; }
     public int SatisfiedNo { get; set; }
+    /// <summary>Số ca khách tự chấm điểm trong ứng dụng.</summary>
+    public int RatedCount { get; set; }
+    public double? AvgCustomerRating { get; set; }
+    /// <summary>Số ca khách chấm 4-5 sao.</summary>
+    public int CsatPositive { get; set; }
+    /// <summary>Số ca theo từng mức 1-5 sao, chỉ số 0..4.</summary>
+    public int[] RatingCounts { get; set; } = new int[5];
     public decimal TotalCompensation { get; set; }
     public List<StatRow> ByCategory { get; set; } = new();
     public List<StatRow> Dishes { get; set; } = new();

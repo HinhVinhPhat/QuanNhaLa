@@ -75,6 +75,27 @@ public class LoyaltyTransaction
     public DateTime CreatedAt { get; set; } = DateTime.Now;
 }
 
+/// <summary>Một chiến dịch phát voucher hàng loạt cho một nhóm khách.</summary>
+public class VoucherCampaign
+{
+    public int Id { get; set; }
+    /// <summary>Tên chiến dịch (nội bộ, dùng để tra cứu).</summary>
+    public string Name { get; set; } = "";
+    public string Title { get; set; } = "";
+    public string DiscountType { get; set; } = DiscountTypes.Amount;
+    public decimal Value { get; set; }
+    public decimal MinSpend { get; set; }
+    public DateTime ExpiresAt { get; set; }
+    public string? Note { get; set; }
+    /// <summary>Mô tả tệp khách đã chọn (hạng, lần ghé gần nhất, điều kiện).</summary>
+    public string AudienceNote { get; set; } = "";
+    public DateTime CreatedAt { get; set; } = DateTime.Now;
+    public int? CreatedById { get; set; }
+    public Employee? CreatedBy { get; set; }
+
+    public List<Voucher> Vouchers { get; set; } = new();
+}
+
 /// <summary>Voucher/ưu đãi phát cho khách.</summary>
 public class Voucher
 {
@@ -82,6 +103,9 @@ public class Voucher
     public string Code { get; set; } = "";
     public int CustomerId { get; set; }
     public Customer? Customer { get; set; }
+    /// <summary>Chiến dịch đã phát voucher này (nếu có).</summary>
+    public int? CampaignId { get; set; }
+    public VoucherCampaign? Campaign { get; set; }
     public string Title { get; set; } = "";
     /// <summary>Amount (số tiền) hoặc Percent (phần trăm).</summary>
     public string DiscountType { get; set; } = DiscountTypes.Amount;
@@ -217,6 +241,10 @@ public class Feedback
     public decimal? Compensation { get; set; }
     /// <summary>Sau xử lý khách có hài lòng không (null = chưa xác nhận).</summary>
     public bool? CustomerSatisfied { get; set; }
+    /// <summary>Khách tự chấm điểm kết quả xử lý 1-5 sao trong ứng dụng khách (null = chưa chấm).</summary>
+    public int? CustomerRating { get; set; }
+    public string? CustomerComment { get; set; }
+    public DateTime? CustomerRatedAt { get; set; }
     public List<FeedbackLog> Logs { get; set; } = new();
 
     public bool IsOverdue =>

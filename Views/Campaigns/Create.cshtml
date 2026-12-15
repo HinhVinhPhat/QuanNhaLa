@@ -1,0 +1,188 @@
+@model CampaignCreateVm
+@{
+    ViewData["Title"] = "Tạo chiến dịch ưu đãi";
+    var f = Model.Form;
+    var tiers = CampaignAudience.Tiers;
+    var lastVisits = new (string Key, string Label)[]
+    {
+        (CampaignFilter.AnyVisit, "Mọi lần ghé gần nhất"),
+        (CampaignFilter.NeverVisit, "Chưa từng ghé quán"),
+        ("30", "Không ghé trong 30 ngày"),
+        ("60", "Không ghé trong 60 ngày"),
+        ("90", "Không ghé trong 90 ngày"),
+    };
+}
+<div class="mx-auto max-w-5xl">
+    <div class="mb-5">
+        <a class="qnl-link text-sm" asp-action="Index"><i class="bi bi-arrow-left"></i> Danh sách chiến dịch</a>
+        <h1 class="qnl-h1 mt-1">Tạo chiến dịch ưu đãi</h1>
+        <p class="qnl-muted mt-1">Chọn tệp khách, xem trước số người nhận rồi phát voucher cho cả tệp trong một lần.</p>
+    </div>
+
+    <form asp-action="Create" method="post" class="space-y-4">
+        <div asp-validation-summary="ModelOnly" class="empty:hidden rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700"></div>
+
+        <div class="qnl-card">
+            <div class="qnl-card-body space-y-4">
+                <h2 class="qnl-h2"><i class="bi bi-megaphone text-slate-400"></i> Thông tin chiến dịch</h2>
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div>
+                        <label asp-for="Form.Name" class="qnl-label">Tên chiến dịch <span class="text-rose-500">*</span></label>
+                        <input asp-for="Form.Name" class="qnl-input" maxlength="100" placeholder="Ví dụ: Khách VIP tháng 12" />
+                        <span asp-validation-for="Form.Name" class="mt-1 block text-xs text-rose-600"></span>
+                    </div>
+                    <div>
+                        <label asp-for="Form.Title" class="qnl-label">Tên ưu đãi hiện cho khách <span class="text-rose-500">*</span></label>
+                        <input asp-for="Form.Title" class="qnl-input" maxlength="200" placeholder="Ví dụ: Giảm 10% mừng cuối năm" />
+                        <span asp-validation-for="Form.Title" class="mt-1 block text-xs text-rose-600"></span>
+                    </div>
+                    <div>
+                        <label asp-for="Form.DiscountType" class="qnl-label">Kiểu giảm giá</label>
+                        <select asp-for="Form.DiscountType" class="qnl-input">
+                            <option value="@DiscountTypes.Amount">Giảm số tiền</option>
+                            <option value="@DiscountTypes.Percent">Giảm phần trăm</option>
+                        </select>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label asp-for="Form.Value" class="qnl-label">Giá trị <span class="text-rose-500">*</span></label>
+                            <input asp-for="Form.Value" type="number" min="1" step="1000" class="qnl-input" />
+                            <span asp-validation-for="Form.Value" class="mt-1 block text-xs text-rose-600"></span>
+                        </div>
+                        <div>
+                            <label asp-for="Form.MinSpend" class="qnl-label">Đơn tối thiểu (₫)</label>
+                            <input asp-for="Form.MinSpend" type="number" min="0" step="1000" class="qnl-input" />
+                        </div>
+                    </div>
+                    <div>
+                        <label asp-for="Form.ExpiresAt" class="qnl-label">Hạn dùng <span class="text-rose-500">*</span></label>
+                        <input asp-for="Form.ExpiresAt" type="date" asp-format="{0:yyyy-MM-dd}" class="qnl-input" />
+                        <span asp-validation-for="Form.ExpiresAt" class="mt-1 block text-xs text-rose-600"></span>
+                    </div>
+                    <div>
+                        <label asp-for="Form.Note" class="qnl-label">Ghi chú nội bộ</label>
+                        <input asp-for="Form.Note" class="qnl-input" maxlength="500" placeholder="Không bắt buộc" />
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="qnl-card">
+            <div class="qnl-card-body space-y-4">
+                <h2 class="qnl-h2"><i class="bi bi-funnel text-slate-400"></i> Tệp khách nhận ưu đãi</h2>
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div>
+                        <label asp-for="Form.Tier" class="qnl-label">Hạng khách</label>
+                        <select asp-for="Form.Tier" class="qnl-input">
+                            @foreach (var t in tiers)
+                            {
+                                <option value="@t">@(t == CampaignFilter.AnyTier ? "Tất cả hạng khách" : "Hạng " + t)</option>
+                            }
+                        </select>
+                    </div>
+                    <div>
+                        <label asp-for="Form.LastVisit" class="qnl-label">Lần ghé gần nhất</label>
+                        <select asp-for="Form.LastVisit" class="qnl-input">
+                            @foreach (var l in lastVisits)
+                            {
+                                <option value="@l.Key">@l.Label</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+                <label class="flex items-start gap-3 rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-700">
+                    <input asp-for="Form.OnlyWithAccount" type="checkbox" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-600" />
+                    <span>Chỉ khách đã có tài khoản <span class="block text-xs text-slate-400">Khách không có tài khoản vẫn nhận voucher giấy nhưng không nhận được thông báo trong ứng dụng.</span></span>
+                </label>
+                <label class="flex items-start gap-3 rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-700">
+                    <input asp-for="Form.ExcludeUsableVoucher" type="checkbox" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-600" />
+                    <span>Bỏ qua khách đang có voucher còn dùng được <span class="block text-xs text-slate-400">Tránh một khách nhận quá nhiều ưu đãi cùng lúc.</span></span>
+                </label>
+
+                <div class="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-4">
+                    <button class="qnl-btn qnl-btn-secondary" type="submit" formmethod="get" formaction="@Url.Action("Preview")"
+                            formnovalidate>
+                        <i class="bi bi-eye"></i> Xem trước tệp khách
+                    </button>
+                    <button class="qnl-btn qnl-btn-primary" type="submit"
+                            onclick="return confirm('Phát voucher cho tệp khách đã chọn? Thao tác này không hoàn tác được.')">
+                        <i class="bi bi-send"></i> Phát voucher cho tệp khách
+                    </button>
+                    <span class="text-xs text-slate-400">Tối đa 1.000 khách mỗi chiến dịch.</span>
+                </div>
+            </div>
+        </div>
+
+        @if (Model.Previewed)
+        {
+            <div class="qnl-card overflow-hidden">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-4">
+                    <div>
+                        <h2 class="text-sm font-bold text-slate-800">Tệp khách dự kiến</h2>
+                        <p class="mt-0.5 text-xs text-slate-400">@Model.AudienceNote</p>
+                    </div>
+                    <span class="qnl-badge @(Model.MatchCount == 0 ? "bg-rose-50 text-rose-700" : "bg-brand-50 text-brand-700")">
+                        @Model.MatchCount khách
+                    </span>
+                </div>
+                @if (Model.MatchCount == 0)
+                {
+                    <div class="px-5 py-10 text-center text-sm text-slate-400">Không có khách nào khớp bộ lọc hiện tại.</div>
+                }
+                else
+                {
+                    <div class="overflow-x-auto">
+                        <table class="qnl-table">
+                            <thead>
+                                <tr>
+                                    <th>Khách hàng</th><th>Hạng</th><th class="text-right">Số lần ghé</th>
+                                    <th>Lần gần nhất</th><th>Tài khoản</th><th>Voucher đang dùng được</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var c in Model.Preview)
+                                {
+                                    <tr>
+                                        <td>
+                                            <div class="font-semibold text-slate-800">@c.FullName</div>
+                                            <div class="text-xs text-slate-400">@c.Phone</div>
+                                        </td>
+                                        <td><span class="qnl-badge @CustomerTier.Tone(c.Tier)">@c.Tier</span></td>
+                                        <td class="text-right">@c.VisitCount</td>
+                                        <td class="whitespace-nowrap text-xs text-slate-500">@(c.LastVisit is null ? "Chưa ghé" : Fmt.Date(c.LastVisit))</td>
+                                        <td>
+                                            @if (c.HasAccount)
+                                            {
+                                                <span class="qnl-badge bg-brand-50 text-brand-700"><i class="bi bi-check2"></i> Có</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-xs text-slate-400">Chưa có</span>
+                                            }
+                                        </td>
+                                        <td>
+                                            @if (c.HasUsableVoucher)
+                                            {
+                                                <span class="qnl-badge bg-amber-50 text-amber-700">Đang có</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-xs text-slate-400">Không</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                    @if (Model.MatchCount > Model.Preview.Count)
+                    {
+                        <div class="border-t border-slate-100 px-5 py-3 text-xs text-slate-400">
+                            Đang hiển thị @Model.Preview.Count / @Model.MatchCount khách đầu tiên.
+                        </div>
+                    }
+                }
+            </div>
+        }
+    </form>
+</div>

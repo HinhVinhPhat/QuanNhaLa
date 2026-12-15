@@ -33,6 +33,15 @@
     </a>
 }
 
+@if (Model.PendingRatings > 0)
+{
+    <div class="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <i class="bi bi-star-half text-amber-600"></i>
+        <span class="flex-1">Bạn có <strong>@Model.PendingRatings</strong> phản hồi đã được quán xử lý nhưng chưa đánh giá. Ý kiến của bạn giúp quán phục vụ tốt hơn.</span>
+        <a class="qnl-btn qnl-btn-secondary qnl-btn-sm" href="#phan-hoi-cua-ban">Đánh giá ngay</a>
+    </div>
+}
+
 @if (string.IsNullOrWhiteSpace(c.Email))
 {
     <div class="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900">
@@ -176,7 +185,7 @@ else if (!c.IsEmailVerified)
     </div>
 </div>
 
-<div class="qnl-card mt-4 overflow-hidden">
+<div class="qnl-card mt-4 overflow-hidden" id="phan-hoi-cua-ban">
     <h2 class="flex items-center gap-2 border-b border-slate-100 px-5 py-4 text-sm font-bold text-slate-800">
         <i class="bi bi-chat-square-heart text-slate-400"></i> Phản hồi của bạn
     </h2>
@@ -208,6 +217,30 @@ else if (!c.IsEmailVerified)
                         <div class="mt-2 rounded-xl border border-brand-200 bg-brand-50/60 px-3 py-2 text-xs text-brand-800">
                             <strong>Quán phản hồi:</strong> <span class="text-prewrap">@f.Resolution</span>
                         </div>
+                    }
+                    @if (f.Status is FeedbackStatus.Resolved or FeedbackStatus.Closed)
+                    {
+                        @if (f.CustomerRatedAt is not null)
+                        {
+                            <div class="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                                <span class="font-semibold text-slate-600">Bạn đã đánh giá:</span>
+                                <span class="text-amber-500">@Stars.Of(f.CustomerRating)</span>
+                                <span>@f.CustomerRating/5</span>
+                                @if (!string.IsNullOrWhiteSpace(f.CustomerComment))
+                                {
+                                    <span class="text-slate-500">· @f.CustomerComment</span>
+                                }
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="mt-2 flex flex-wrap items-center gap-2">
+                                <span class="text-xs text-slate-400">Quán đã xử lý xong. Bạn thấy thế nào?</span>
+                                <a class="qnl-btn qnl-btn-secondary qnl-btn-sm" asp-action="RateFeedback" asp-route-id="@f.Id">
+                                    <i class="bi bi-star"></i> Đánh giá kết quả
+                                </a>
+                            </div>
+                        }
                     }
                 </li>
             }

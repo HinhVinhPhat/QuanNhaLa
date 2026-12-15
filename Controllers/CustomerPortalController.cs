@@ -511,8 +511,10 @@ public class CustomerPortalController(
 
         var feedbacks = await db.Feedbacks.AsNoTracking()
             .Where(f => f.CustomerId == customer.Id)
-            .OrderByDescending(f => f.CreatedAt)
-            .Take(10)
+            .OrderBy(f => (f.Status == FeedbackStatus.Resolved || f.Status == FeedbackStatus.Closed) &&
+                          f.CustomerRatedAt == null ? 0 : 1)
+            .ThenByDescending(f => f.CreatedAt)
+            .Take(20)
             .ToListAsync();
 
         return View(new CustomerPortalVm
@@ -526,6 +528,9 @@ public class CustomerPortalController(
             Feedbacks = feedbacks,
             UnreadNotifications = await db.Notifications
                 .CountAsync(n => n.CustomerId == customer.Id && n.ReadAt == null),
+            PendingRatings = await db.Feedbacks.CountAsync(f => f.CustomerId == customer.Id &&
+                (f.Status == FeedbackStatus.Resolved || f.Status == FeedbackStatus.Closed) &&
+                f.CustomerRatedAt == null),
         });
     }
 
@@ -635,6 +640,87 @@ public class CustomerPortalController(
             $"fb-new-{fb.Id}");
 
         TempData["Ok"] = "Đã gửi phản hồi tới quán. Cảm ơn bạn!";
+        return RedirectToAction(nameof(Index));
+    }
+
+    // ---- Đánh giá kết quả xử lý phản hồi ----
+
+    [Authorize(Roles = Roles.Customer)]
+    [HttpGet]
+    public async Task<IActionResult> RateFeedback(int id)
+    {
+        var f = await db.Feedbacks.AsNoTracking()
+            .Include(x => x.ResolutionOption)
+            .FirstOrDefaultAsync(x => x.Id == id && x.CustomerId == User.GetCustomerId());
+        if (f is null) return NotFound();
+
+        if (f.Status is not (FeedbackStatus.Resolved or FeedbackStatus.Closed) || f.ResolvedAt is null)
+        {
+            TempData["Err"] = "Phản hồi này chưa được quán giải quyết xong.";
+            return RedirectToAction(nameof(Index));
+        }
+        if (f.CustomerRatedAt is not null)
+        {
+            TempData["Ok"] = "Bạn đã đánh giá phản hồi này rồi. Cảm ơn bạn!";
+            return RedirectToAction(nameof(Index));
+        }
+
+        return View(new CustomerRatingVm { FeedbackId = f.Id, Feedback = f, Rating = 5 });
+    }
+
+    [Authorize(Roles = Roles.Customer)]
+    [HttpPost]
+    public async Task<IActionResult> RateFeedback(CustomerRatingVm vm)
+    {
+        var f = await db.Feedbacks
+            .FirstOrDefaultAsync(x => x.Id == vm.FeedbackId && x.CustomerId == User.GetCustomerId());
+        if (f is null) return NotFound();
+
+        if (f.Status is not (FeedbackStatus.Resolved or FeedbackStatus.Closed) || f.ResolvedAt is null)
+        {
+            TempData["Err"] = "Phản hồi này chưa được quán giải quyết xong.";
+            return RedirectToAction(nameof(Index));
+        }
+        if (f.CustomerRatedAt is not null)
+        {
+            TempData["Ok"] = "Bạn đã đánh giá phản hồi này rồi. Cảm ơn bạn!";
+            return RedirectToAction(nameof(Index));
+        }
+
+        if (!ModelState.IsValid)
+        {
+            vm.Feedback = await db.Feedbacks.AsNoTracking().Include(x => x.ResolutionOption)
+                .FirstAsync(x => x.Id == f.Id);
+            return View(vm);
+        }
+
+        var now = DateTime.Now;
+        var comment = string.IsNullOrWhiteSpace(vm.Comment) ? null : vm.Comment.Trim();
+        f.CustomerRating = vm.Rating;
+        f.CustomerComment = comment;
+        f.CustomerRatedAt = now;
+        db.FeedbackLogs.Add(new FeedbackLog
+        {
+            FeedbackId = f.Id,
+            Action = "Khách đánh giá",
+            Note = $"{vm.Rating}/5" + (comment is null ? "" : " · " + comment),
+            CreatedAt = now,
+        });
+        Audit.Log(db, null, "Khách đánh giá xử lý", "Feedback", f.Id, $"{vm.Rating}/5");
+        await db.SaveChangesAsync();
+
+        if (vm.Rating <= 2)
+        {
+            await notify.NotifyManagersAsync(
+                "Khách chưa hài lòng với kết quả xử lý",
+                $"Phản hồi #{f.Id} được khách chấm {vm.Rating}/5 sao." +
+                (comment is null ? "" : " Nhận xét: " + (comment.Length > 150 ? comment[..150] + "…" : comment)),
+                $"/Feedbacks/Details/{f.Id}",
+                NotificationKinds.Feedback,
+                $"fb-rating-low-{f.Id}");
+        }
+
+        TempData["Ok"] = "Cảm ơn bạn đã đánh giá! Quán sẽ ghi nhận để phục vụ tốt hơn.";
         return RedirectToAction(nameof(Index));
     }
 

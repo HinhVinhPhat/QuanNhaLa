@@ -47,6 +47,22 @@
             </div>
         }
 
+        @if (f.CustomerRatedAt is not null)
+        {
+            <div class="rounded-2xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-sm text-amber-900">
+                <div class="flex flex-wrap items-center gap-2">
+                    <strong>Khách tự đánh giá:</strong>
+                    <span class="text-lg text-amber-500">@Stars.Of(f.CustomerRating)</span>
+                    <span>@f.CustomerRating/5</span>
+                    <span class="text-xs text-amber-700">· @Fmt.DateTimeText(f.CustomerRatedAt)</span>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(f.CustomerComment))
+                {
+                    <div class="mt-1 text-prewrap text-amber-800">@f.CustomerComment</div>
+                }
+            </div>
+        }
+
         <div class="qnl-card">
             <div class="qnl-card-body">
                 <h2 class="qnl-h2 mb-4">Lịch sử xử lý</h2>

@@ -72,6 +72,7 @@ public static class VoucherSources
     public const string Birthday = "Birthday";
     public const string Points = "Points";
     public const string Feedback = "Feedback";
+    public const string Campaign = "Campaign";
 }
 
 public static class DiscountTypes
@@ -168,6 +169,7 @@ public static class Labels
         [VoucherSources.Birthday] = "Sinh nhật",
         [VoucherSources.Points] = "Đổi điểm",
         [VoucherSources.Feedback] = "Đền bù phản hồi",
+        [VoucherSources.Campaign] = "Chiến dịch ưu đãi",
     };
 
     public static readonly Dictionary<string, string> PointKind = new()

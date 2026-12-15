@@ -1,0 +1,118 @@
+@model CampaignListVm
+@{
+    ViewData["Title"] = "Chiến dịch ưu đãi";
+    var useRate = Model.TotalIssued == 0 ? 0 : Model.TotalUsed * 100 / Model.TotalIssued;
+}
+<div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+    <div>
+        <h1 class="qnl-h1">Chiến dịch ưu đãi</h1>
+        <p class="qnl-muted mt-1">Phát voucher theo tệp khách và theo dõi tỷ lệ sử dụng của từng chiến dịch.</p>
+    </div>
+    <a class="qnl-btn qnl-btn-primary" asp-action="Create"><i class="bi bi-plus-lg"></i> Tạo chiến dịch</a>
+</div>
+
+<div class="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <div class="qnl-card">
+        <div class="qnl-card-body">
+            <div class="text-xs font-medium text-slate-500">Chiến dịch</div>
+            <div class="mt-1 text-2xl font-bold text-slate-900">@Model.Total</div>
+            <div class="mt-1 text-xs text-slate-400">@Model.Running còn hạn</div>
+        </div>
+    </div>
+    <div class="qnl-card">
+        <div class="qnl-card-body">
+            <div class="text-xs font-medium text-slate-500">Voucher đã phát</div>
+            <div class="mt-1 text-2xl font-bold text-slate-900">@Model.TotalIssued</div>
+            <div class="mt-1 text-xs text-slate-400">Trong tất cả chiến dịch</div>
+        </div>
+    </div>
+    <div class="qnl-card">
+        <div class="qnl-card-body">
+            <div class="text-xs font-medium text-slate-500">Đã sử dụng</div>
+            <div class="mt-1 text-2xl font-bold text-brand-700">@Model.TotalUsed</div>
+            <div class="mt-1 text-xs text-slate-400">Tỷ lệ dùng @useRate%</div>
+        </div>
+    </div>
+    <div class="qnl-card">
+        <div class="qnl-card-body">
+            <div class="text-xs font-medium text-slate-500">Gợi ý</div>
+            <div class="mt-1 text-sm font-semibold text-slate-700">Nhắm khách lâu chưa ghé</div>
+            <div class="mt-1 text-xs text-slate-400">Kèm điều kiện “không ghé trong 60 ngày” để chiến dịch hiệu quả hơn.</div>
+        </div>
+    </div>
+</div>
+
+@if (Model.Items.Count == 0)
+{
+    <div class="qnl-card">
+        <div class="qnl-card-body py-14 text-center">
+            <i class="bi bi-megaphone text-3xl text-slate-300"></i>
+            <p class="mt-3 text-sm text-slate-400">Chưa có chiến dịch nào. Tạo chiến dịch đầu tiên để phát ưu đãi hàng loạt.</p>
+            <a class="qnl-btn qnl-btn-primary qnl-btn-sm mt-4" asp-action="Create"><i class="bi bi-plus-lg"></i> Tạo chiến dịch</a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="qnl-card overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="qnl-table">
+                <thead>
+                    <tr>
+                        <th>Chiến dịch</th><th>Tệp khách</th><th>Ưu đãi</th>
+                        <th class="text-right">Đã phát</th><th class="text-right">Đã dùng</th>
+                        <th>Hạn dùng</th><th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var c in Model.Items)
+                    {
+                        <tr>
+                            <td>
+                                <a class="font-semibold text-slate-800 hover:text-brand-700" asp-action="Details" asp-route-id="@c.Id">@c.Name</a>
+                                <div class="text-xs text-slate-400">@Fmt.DateTimeText(c.CreatedAt)@(c.CreatedByName is null ? "" : " · " + c.CreatedByName)</div>
+                            </td>
+                            <td class="max-w-[18rem] text-xs text-slate-500">@c.AudienceNote</td>
+                            <td>
+                                <div class="text-sm font-medium text-slate-700">@c.Title</div>
+                                <div class="text-xs font-semibold text-brand-700">-@Labels.DiscountText(c.DiscountType, c.Value)</div>
+                            </td>
+                            <td class="text-right font-medium">@c.Issued</td>
+                            <td class="text-right">
+                                <span class="font-medium text-slate-800">@c.Used</span>
+                                <div class="text-xs text-slate-400">@c.UsedPercent%</div>
+                            </td>
+                            <td class="whitespace-nowrap text-xs text-slate-500">@Fmt.Date(c.ExpiresAt)</td>
+                            <td class="whitespace-nowrap text-right">
+                                <a class="qnl-btn qnl-btn-secondary qnl-btn-sm" asp-action="Details" asp-route-id="@c.Id">
+                                    Chi tiết <i class="bi bi-arrow-right"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    if (Model.TotalPages > 1)
+    {
+        <div class="mt-4 flex items-center justify-between text-sm text-slate-500">
+            <span>Trang @Model.Page / @Model.TotalPages · @Model.Total chiến dịch</span>
+            <div class="flex gap-2">
+                @if (Model.Page > 1)
+                {
+                    <a class="qnl-btn qnl-btn-secondary qnl-btn-sm" asp-action="Index" asp-route-page="@(Model.Page - 1)">
+                        <i class="bi bi-chevron-left"></i> Trước
+                    </a>
+                }
+                @if (Model.Page < Model.TotalPages)
+                {
+                    <a class="qnl-btn qnl-btn-secondary qnl-btn-sm" asp-action="Index" asp-route-page="@(Model.Page + 1)">
+                        Sau <i class="bi bi-chevron-right"></i>
+                    </a>
+                }
+            </div>
+        </div>
+    }
+}

@@ -13,6 +13,9 @@ Web ASP.NET Core MVC (.NET 10) + SQL Server (EF Core) cho một quán ăn.
   Quản lý phát voucher tay (số tiền hoặc %), hủy voucher, nhân viên đánh dấu đã dùng.
   Voucher sinh nhật 10% tự phát mỗi khách mỗi năm; danh sách voucher lọc theo trạng thái và tìm theo mã/khách.
   Trang chi tiết khách có tab **Điểm & ưu đãi** với lịch sử cộng/trừ điểm.
+- **Chiến dịch ưu đãi** (`/Campaigns`, chỉ quản lý): lọc tệp khách theo **hạng, số ngày chưa ghé, có tài khoản,
+  đang có voucher dùng được**, xem trước danh sách người nhận rồi phát voucher cho cả tệp trong một lần (tối đa 1.000 khách).
+  Chi tiết chiến dịch theo dõi số đã phát, số đã dùng, tỷ lệ dùng và giá trị đã dùng; khách có tài khoản nhận thông báo ưu đãi mới.
 - **Nhập / xuất CSV**:
   - Xuất danh sách khách hàng **theo đúng bộ lọc đang xem** (UTF-8 có BOM, mở trực tiếp bằng Excel).
   - Xuất số liệu **thống kê phản hồi** ra CSV.
@@ -27,9 +30,11 @@ Web ASP.NET Core MVC (.NET 10) + SQL Server (EF Core) cho một quán ăn.
   Luồng: tiếp nhận → phân công → đang xử lý → đã giải quyết → đóng, có lịch sử từng bước.
   Khi giải quyết bắt buộc chọn **hướng giải quyết** (danh sách do quản lý tự thêm/sửa, mặc định có xin lỗi, tặng món, đổi món, voucher, hoàn tiền, nhắc nhở nhân viên...),
   ghi giá trị đền bù và khách có hài lòng không. Khiếu nại hạn 24 giờ, loại khác 3 ngày; cảnh báo quá hạn.
+  Khi phản hồi được giải quyết, khách có tài khoản nhận thông báo kèm liên kết để **tự chấm điểm xử lý 1–5 sao (CSAT)**
+  và góp ý thêm; điểm thấp được báo cho quản lý và hiển thị trong chi tiết phản hồi.
 - **Danh mục (Quản lý)**: thêm, đổi tên, ẩn/hiện **món ăn**, **nhóm vấn đề** và **hướng giải quyết khiếu nại**. Mục đã ẩn không còn để chọn nhưng phản hồi cũ giữ nguyên.
 - **Thống kê phản hồi** (`/Feedbacks/Stats`): khiếu nại theo nhóm vấn đề, món bị phản ánh nhiều nhất, hướng giải quyết,
-  thời gian xử lý trung bình, tỷ lệ khách hài lòng, tổng tiền đền bù.
+  thời gian xử lý trung bình, tỷ lệ khách hài lòng, tổng tiền đền bù, **điểm CSAT trung bình và phân bố 1–5 sao** khách tự chấm.
 - **Báo cáo doanh thu** (`/Reports`, chỉ quản lý): chọn khoảng ngày, nhóm theo ngày/tháng; so sánh doanh thu,
   lượt ghé, khách duy nhất, hóa đơn trung bình với kỳ trước cùng độ dài; top khách hàng, doanh thu theo nguồn khách,
   hạng khách và nhân viên phụ trách; biểu đồ **Chart.js** và **xuất CSV**.
@@ -134,9 +139,9 @@ Mở http://localhost:5100. SQL Server chạy trong container riêng (cổng ngo
 dotnet test
 ```
 
-67 test xUnit cho phân hạng khách, sinh nhật (kể cả 29/2), hiển thị sao, tính quá hạn phản hồi,
+73 test xUnit cho phân hạng khách, sinh nhật (kể cả 29/2), hiển thị sao, tính quá hạn phản hồi,
 nhãn tiếng Việt, bộ đọc/ghi CSV (dấu phẩy, ngoặc kép, xuống dòng, BOM), bộ chặn dò mật khẩu,
-quy tắc tích điểm/đổi điểm/voucher, nhật ký trước → sau và mã dự phòng 2FA dùng một lần.
+quy tắc tích điểm/đổi điểm/voucher, **lọc tệp khách chiến dịch ưu đãi**, nhật ký trước → sau và mã dự phòng 2FA dùng một lần.
 Test không cần SQL Server.
 
 ## Ghi chú kỹ thuật
@@ -154,7 +159,7 @@ Test không cần SQL Server.
 ## Cấu trúc
 
 ```
-Controllers/  Account, Home, Customers, CareTasks, Feedbacks, Employees, Catalog, Audit, Vouchers, Reports, Notifications, Recycle
+Controllers/  Account, Home, Customers, CareTasks, Feedbacks, Employees, Catalog, Audit, Vouchers, Campaigns, Reports, Notifications, Recycle
 Models/       Entities, ViewModels, Constants (mã trạng thái + nhãn tiếng Việt)
 Data/         AppDbContext, AppDbContextFactory (cho dotnet ef), DbSeeder
 Migrations/   Lịch sử thay đổi CSDL

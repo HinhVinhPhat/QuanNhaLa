@@ -249,8 +249,8 @@ public class FeedbacksController(AppDbContext db, NotificationService notify) : 
                 customerId,
                 "Phản hồi của bạn đã được giải quyết",
                 (text.Length > 300 ? text[..300] + "…" : text) +
-                " Bạn có thể xem chi tiết trong mục Phản hồi của ứng dụng.",
-                "/CustomerPortal/Notifications",
+                " Hãy dành vài giây đánh giá kết quả xử lý của quán nhé.",
+                $"/CustomerPortal/RateFeedback/{f.Id}",
                 NotificationKinds.Feedback,
                 $"fb-resolved-{f.Id}");
         }
@@ -280,8 +280,12 @@ public class FeedbacksController(AppDbContext db, NotificationService notify) : 
                 vm.AvgResolveHours?.ToString("0.#") ?? "" },
             new[] { "Tổng quan", "Khách hài lòng", vm.SatisfiedYes.ToString(), "", "", "" },
             new[] { "Tổng quan", "Khách chưa hài lòng", vm.SatisfiedNo.ToString(), "", "", "" },
+            new[] { "Tổng quan", "Khách tự đánh giá", vm.RatedCount.ToString(), vm.CsatPositive.ToString(), "", "" },
+            new[] { "Tổng quan", "Điểm khách chấm trung bình", "", "", "", vm.AvgCustomerRating?.ToString("0.0") ?? "" },
             new[] { "Tổng quan", "Tổng đền bù", "", "", vm.TotalCompensation.ToString("0.##"), "" },
         };
+        for (var i = 0; i < vm.RatingCounts.Length; i++)
+            rows.Add(new[] { "Khách tự đánh giá", $"{i + 1} sao", vm.RatingCounts[i].ToString(), "", "", "" });
         rows.AddRange(vm.ByCategory.Select(r => new[] { "Nhóm vấn đề", r.Label, r.Count.ToString(), "", "", "" }));
         rows.AddRange(vm.Dishes.Select(r => new[] { "Món", r.Label, r.Count.ToString(), r.Count2.ToString(), "",
             r.Avg?.ToString("0.0") ?? "" }));
@@ -305,10 +309,12 @@ public class FeedbacksController(AppDbContext db, NotificationService notify) : 
                 f.Type, Category = f.Category != null ? f.Category.Name : "Chưa phân loại", DishName = f.Dish != null ? f.Dish.Name : null, f.Rating, f.Status,
                 ResolutionName = f.ResolutionOption != null ? f.ResolutionOption.Name : null,
                 f.Compensation, f.CustomerSatisfied, f.CreatedAt, f.ResolvedAt, f.DueDate,
+                f.CustomerRating,
             })
             .ToListAsync();
 
         var resolved = list.Where(f => f.ResolvedAt != null).ToList();
+        var rated = list.Where(f => f.CustomerRating is >= 1 and <= 5).ToList();
         var vm = new FeedbackStatsVm
         {
             Days = days,
@@ -320,8 +326,12 @@ public class FeedbacksController(AppDbContext db, NotificationService notify) : 
             AvgResolveHours = resolved.Count == 0 ? null : resolved.Average(f => (f.ResolvedAt!.Value - f.CreatedAt).TotalHours),
             SatisfiedYes = list.Count(f => f.CustomerSatisfied == true),
             SatisfiedNo = list.Count(f => f.CustomerSatisfied == false),
+            RatedCount = rated.Count,
+            AvgCustomerRating = rated.Count == 0 ? null : rated.Average(f => (double)f.CustomerRating!.Value),
+            CsatPositive = rated.Count(f => f.CustomerRating >= 4),
             TotalCompensation = list.Sum(f => f.Compensation ?? 0),
         };
+        foreach (var f in rated) vm.RatingCounts[f.CustomerRating!.Value - 1]++;
 
         vm.ByCategory = list.Where(f => f.Type == FeedbackTypes.Complaint)
             .GroupBy(f => f.Category)
